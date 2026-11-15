@@ -1,0 +1,1 @@
+exp_id,date,agent,hypothesis_id,git_sha,config,protocol_version,feature_version,seed,F1,F1_pub,F1_priv,F2,primary,delta_vs_champion,ci95_low,ci95_high,runtime_s,decision,notes

@@ -1,0 +1,8 @@
+# Competition data is ADY/MSIM property: never commit, never push (rules §3, licence).
+data/
+submissions/*.csv
+experiments/artifacts/
+*.parquet
+.venv/
+__pycache__/
+.pytest_cache/
