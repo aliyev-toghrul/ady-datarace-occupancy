@@ -83,7 +83,13 @@ Licence note (INFERRED, check each at install time): numpy, pandas and scikit-le
 
 ## 6. Discussions
 
-The capture holds **thread titles only, with no question bodies and no replies.** I can't record any answer, author authority or rule change. Every row below is UNKNOWN until its text is captured.
+**Update 2026-11-15:** organizer replies were recovered from Toghrul's screenshots. The full text is in `specs/ADY_AGENT_HANDOFF_v3.md` §2, which is authoritative for these:
+- **D1 (resolves A2), CONFIRMED.** Rules written in code are allowed as part of the model if they are general and grounded in the data. Hand edits to specific test rows, for example to improve the leaderboard, stay banned even when written in code. Blend weights must not be fitted from public-LB score deltas.
+- **D2 (resolves A4, negatively), CONFIRMED.** A test row's features may come only from its own columns, the training data, and external information published before 2026-03-01. **Nothing derived from other test rows**: no per-date train counts, no opposite-direction presence, no test-distribution encoding.
+- **D3 (A1), still UNKNOWN.** The AI-use thread has 0 replies.
+- **D4.** Up to 2 final selections is CONFIRMED. The daily limit is still UNKNOWN.
+
+The original title-only table follows.
 
 | Thread | Author | Replies | Why it matters |
 |---|---|---|---|
@@ -102,13 +108,13 @@ The capture holds **thread titles only, with no question bodies and no replies.*
 | # | Ambiguity | Why it matters | Resolution |
 |---|---|---|---|
 | A1 | Does AI-assisted coding (Claude Code, Codex) count as "external help", given "individual participation" and "own original model and source code"? The rules regulate LLMs only inside the prediction pipeline | it could disqualify a top finish at code review | read or ask in the "Süni intellektdən istifadə" thread, or email the organisers. **Toghrul's decision** |
-| A2 | Is deterministic post-processing written in code (holiday multipliers, clipping, blending) "manual correction"? | it decides whether calibration layers are legal | capture the 2 replies in the olaflaitinen thread |
+| A2 | **RESOLVED by D1:** general, data-grounded rules written in code are allowed; test-specific or LB-driven ones are not | | |
 | A3 | Did the extra trains 71–74 and 735/736 not run in Mar–Jun 2026, or did they run and get excluded from test? | on peak days in training, extras absorbed demand. If none ran in 2026, regular trains on peak days should run fuller than history suggests | the ElnurM threads, or the organisers |
-| A4 | May we derive features from the test file's schedule (which trains run on a date, departure_time, count of trains per day)? Training on test is banned, but using its covariates at inference is standard | a cheap, strong signal for holiday schedules, e.g. 709/710 run on holidays | the ElnurM threads. Until resolved, prefer features that could be known on 2026-03-01 (the published timetable) and log every test-derived feature |
+| A4 | **RESOLVED by D2: no.** Only the row's own columns are allowed (its train_n, date and departure_time are fine). Nothing may be aggregated over other test rows | | |
 | A5 | `departure_time` comes from the latest ticket sold, so it may encode schedule changes made after 2026-03-01 | a small leak risk | treat it as a schedule category, not a fine-grained signal |
 | A6 | Can we privately send raw rows to an AI coding service (here, the account owner's Claude account)? The licence bans sharing "with persons outside the competition" | confidentiality | **operating rule:** agents read schemas and aggregates from local scripts. No raw row dumps into prompts |
 | A7 | What is the daily submission limit? | it sets the LB budget | check the competition page |
-| A8 | What are the exact 2026 holiday dates and day transfers (Novruz, Ramazan and Qurban bayramı, May 9, May 28, Jun 15, Jun 26)? | holiday features | use the official Cabinet of Ministers decision published before 2026-03-01, plus the `holidays` package as a cross-check. Record the source and its publication date |
+| A8 | **Mostly RESOLVED:** verified 2024–2026 calendars are encoded in `src/ady/calendar.py` (sources in v3 §4). Still open: weekend-transfer days for fixed holidays that fall on a weekend (e.g. 2026-03-08 is a Sunday and 2026-05-09 a Saturday), which aren't encoded unless verified | holiday features | check the sosial.gov.az 2026 calendar for Mar 9 and May 11 |
 | A9 | Is `capacity` "median during the training period" a single median over 2024–2026, so that it stays fixed for a train whose consist changed (709/710)? | it sets the occupancy level for regime flags | inspect per-train occupancy distributions once data is available |
 
 ## 9. Implications for modelling (INFERRED, to be tested)

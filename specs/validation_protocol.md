@@ -1,30 +1,40 @@
-# Temporal validation protocol (v1, frozen once the baseline is scored)
+# Temporal validation protocol
 
-Change this file only through a dated, versioned entry. Never edit it to make a model look better. Every ledger row records `protocol_version`.
+## v2 (2026-11-15, after the first baseline run). Current
 
-## Principle
+Implemented in `src/ady/validation.py`. Change it only by adding a dated version entry here.
 
-Simulate the real situation: standing at cutoff `C`, use only rows with `trip_date < C`, then forecast every trip in `[C, C + 4 months)`. Every history-derived feature (level, profile, same-period-last-year) is computed **as of `C`**. Inside the forecast window, no lag is shorter than the distance to `C`.
+### Principle
+Stand at cutoff `C`, use only rows with `trip_date < C`, and forecast the next window. Every history-derived quantity comes from those rows. Features for a scored row may use **only its own columns, the history, and pre-2026-03-01 external calendars**. No aggregation over other scored rows is allowed (organizer clarification D2). `tests/test_validation.py` enforces this: predictions must not change when other rows are removed or when the target labels are scrambled.
 
-## Folds
+### Scored population
+Only train numbers that occur in test.csv are scored: 27, 28, 709, 710 and 731–734. The train-only extras (71–74, 735/736) stay in the history. Reason: the metric is computed on test trains, and in train the extras have different occupancy behaviour.
 
-| Fold | Cutoff C | Validation window | Purpose | Weight |
+### Folds
+| Fold | Cutoff | Window | What it represents | Main limitation |
 |---|---|---|---|---|
-| F1 | 2025-03-01 | 2025-03-01 … 2025-06-30 | **Seasonal analog** of the real test: Novruz, Ramazan and Qurban bayramı, spring. Split into F1-pub (Mar 1–Apr 15) and F1-priv (Apr 16–Jun 30) | 0.6 |
-| F2 | 2025-11-01 | 2025-11-01 … 2026-02-28 | Most recent regime: post-Qazax extension, Gəncə–Qəbələ start, new-year holidays | 0.4 |
+| F1 | 2025-03-01 | Mar–Jun 2025 | seasonal analog of test: Novruz, Ramazan and Qurban bayramı blocks, same horizon | only about 8.5 months of daily-service history. 709/710 enter the reduced-trainset regime in April. The 731–734 extension is unseen (Jun 15) |
+| F3 | 2025-07-01 | Jul–Oct 2025 | post-extension 731–734, summer and autumn | **no ≥3-day holiday blocks at all**. 709/710 are in the reduced regime the whole time. Only 2 weeks of 13-segment history |
+| F2 | 2025-11-01 | Nov 2025–Feb 2026 | most recent regime, closest in time to test | Gəncə–Qəbələ (27/28) **cold-starts** inside the window, which the real test never does |
+| F4 | 2026-02-01 | Feb 2026 (diagnostic) | 27/28 with about 3 weeks of history | 1 month and about 56 trips of 27/28, so it is noisy and has no late horizon |
 
-**Primary score** = 0.6·F1 + 0.4·F2 (weighted RMSE per fold, from `ady.metric`). Report F1-priv separately, because it mirrors the private LB's horizon of 46–122 days.
+Each fold is scored as: `all`; `early` (< 46 days after the cutoff, public-like) and `late` (private-like); `warm` (trains with history before the cutoff); and `core` (731–734 only).
 
-**Known caveats.** F1 trains on only about 8.5 months of daily service (from 2024-06-14), which is less than the final model will have, so F1 is pessimistic about the value of history. The 731–734 Qazax extension starts on 2025-06-15, inside F1, so the new Ağstafa–Qazax segment is unseen there. Score F1 with and without those rows. 709/710 run with a reduced consist inside F1 (A9).
+### Selection score
+`mean3_warm` = the unweighted mean of warm-start WRMSE over F1, F3 and F2. The v1 weights of 0.6/0.4 were arbitrary and are dropped. Equal weights state no preference among imperfect analogs. Warm-start removes the F2 cold-start artefact, which doesn't occur in test. Always read F1-late, `core` and F4 alongside it. This is a working choice, not an optimality claim.
 
-**Stacked-cutoff training (for GBMs).** Training examples come from several earlier cutoffs (e.g. monthly cutoffs ≥ 2024-09-01, each paired with its own 4-month window). Every example carries features computed as of its own cutoff plus `horizon_days`, which lets the model learn horizon-dependent shrinkage. A training cutoff plus its window must end on or before the evaluation fold's `C`.
+### Promotion rule
+A challenger replaces the champion only if:
+1. `mean3_warm` improves, and the paired trip-level bootstrap 95% CI of the per-fold difference lies below 0 on at least 2 of the 3 folds, with none clearly above 0;
+2. the leakage and row-independence tests pass;
+3. a clean rerun reproduces the scores. Baselines reproduce exactly.
 
-## Acceptance (champion vs challenger)
+Differences smaller than about 0.002 in `mean3_warm` are inside fold noise. Don't treat them as wins. The organizers' 0.002 reproducibility tolerance is **not** a promotion threshold.
 
-A challenger replaces the champion only if all of these hold:
-1. the primary score improves by more than the noise band (trip-level block bootstrap, 1000 resamples, on the paired score difference: 95% CI of Δ below 0);
-2. neither fold gets worse by more than 0.002;
-3. it passes the leakage tests (features as of cutoff, no test-derived features unless A4 is resolved);
-4. a clean rerun reproduces it within 1e-4.
+### Known blind spots
+- **709/710**, about 9% of test trip weight: no fold reflects the post-Nov-2025 regime with full-size trainsets except partly F2 and F4.
+- **27/28**, about 30% of test trip weight: validated only by F4 (1 month).
+- Holiday effects are validated mainly by F1 (one spring), so estimates are noisy.
 
-Public LB is a third, noisy fold: about 280 trips covering only the short horizon. Use it as a sanity check, never as the acceptance criterion.
+## v1 (2026-11-15). Superseded
+F1 and F2 only, weighted 0.6/0.4, with the extras included in scoring. Superseded before any model was promoted.
