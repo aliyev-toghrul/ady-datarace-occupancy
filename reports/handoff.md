@@ -50,6 +50,9 @@
   - Tests: 84 pass (21 new calendar tests).
   - **From now on, compare only runs on the same calendar version.**
 
+## Competition objective: a future outcome, not an active session goal
+The top-3 private-leaderboard finish is the project's objective. It can only be known after the competition closes on **2026-11-30 15:00 Asia/Baku**, and it depends on submissions and final selections that only Toghrul makes. Agents should **not** run it as a session `/goal` or a stop condition. Each session should work on a bounded, approved task and stop at that task's boundary, with a handoff. (2026-11-16: a session `/goal` with this condition caused a repeated stop-hook loop after the authorized work was finished.)
+
 ## Champion (unchanged): B3_h56 (calendar v2 since 2026-11-16; the table below is calendar v1 history)
 | | F1 | F3 | F2 (all / warm) | F4 | CSR | CS_pool | mean3_warm |
 |---|---|---|---|---|---|---|---|
