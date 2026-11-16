@@ -90,3 +90,14 @@ So the pattern is out on Saturday, back on Sunday. Pooling across directions wid
 - Verdict: INCONCLUSIVE with a strong positive lean.
 
 **F-32. H11 cannot affect any cold-start scenario.** CS-QB/CS-QZ truncation removes either the regime or the normal reference, so ρ is undefined and every CS score is bit-identical. The idea that H11 would unblock B5's CS-QB losses is refuted by construction. Those losses come from short weekend windows, not from the regime.
+
+## 2026-11-16, calendar v2 (final audit A-1; pre-registered in `d93ea87`; ledger rows `*_calv2`; details in `reports/calendar_v2.md`)
+
+**F-33. Calendar v1 missed 12 official non-working days and one working-day override. Fixing them helps slightly and consistently, and changes no verdict.**
+- **What v1 missed** (all verified against the original sosial.gov.az pages, pre-cutoff): 20 January in every year, eight five-day-week rest days, two election days, and the 2024-01-07 working Sunday.
+- **Champion B3_h56, v1 → v2:** mean3_warm 0.1042 → 0.1033; F2 holiday days 0.155 → 0.148. Per-fold CIs span 0.
+- **Control.** B3 without the holiday factor is bit-identical between versions, so the change is the calendar's.
+- **Same-calendar re-tests reproduce the v1 verdicts:**
+  - H11: 0.1033 → 0.1011, INCONCLUSIVE with a strong positive lean;
+  - B5r50 + H12: 27/28 gain significant, F2-warm and CS-QB losses remain.
+- **Test exposure.** Two corrected blocks fall in the test windows (7–9 March, 9–11 May 2026): 80 of 807 test trips (24 of them 27/28) are on changed dates.

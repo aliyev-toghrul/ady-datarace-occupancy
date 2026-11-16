@@ -1,4 +1,4 @@
-# Handoff: 2026-11-16 (Claude Code, session 3, Phase 3 H11 done)
+# Handoff: 2026-11-16 (Claude Code, session 3, calendar v2 done)
 
 ## Done
 - **Phase 1** (2026-11-15): data audit, protocol v2, baselines B0–B3. See `reports/data_audit.md` and `reports/baselines.md`.
@@ -43,7 +43,14 @@
     - All CS scenarios identical, so H11 does **not** fix B5's CS-QB losses.
   - Tests: 63 pass (10 new H11: ρ recovers a known synthetic factor, inert where ρ is undefined, target multiplier only on 709/710 inside the window, post-cutoff label poisoning, D2 batch, subset, single-row, row order, shuffled labels and determinism).
 
-## Champion (unchanged): B3_h56
+- **Calendar v2 (final audit A-1)** (pre-registration, patch, tests and runner `d93ea87`; ledger rows `*_calv2`; report `reports/calendar_v2.md`):
+  - 12 official non-working days and one working-day override were added, all verified against the original pages. v1 is frozen as `calendar_table(version="v1")` and reproduces E001–E046.
+  - **Champion B3_h56 on v2: mean3_warm 0.1033** (v1: 0.1042). Holiday days improve.
+  - **No verdict changed.** H11 on v2: 0.1011, still INCONCLUSIVE with a strong positive lean. B5r50 + H12: 27/28 gain significant, F2/CS-QB losses remain.
+  - Tests: 84 pass (21 new calendar tests).
+  - **From now on, compare only runs on the same calendar version.**
+
+## Champion (unchanged): B3_h56 (calendar v2 since 2026-11-16; the table below is calendar v1 history)
 | | F1 | F3 | F2 (all / warm) | F4 | CSR | CS_pool | mean3_warm |
 |---|---|---|---|---|---|---|---|
 | **B3_h56** | 0.1238 | 0.0908 | 0.1934 / 0.0981 | 0.1603 | 0.0807 | **0.1083** | **0.1042** |
@@ -78,26 +85,25 @@ These are validation scores only. Nothing has been submitted.
 5. Weekend-transfer holiday days (e.g. Mar 9 and May 11, 2026) aren't encoded (A8).
 
 ## Next actions (each needs approval, none started)
-1. **Decide on H11** (Toghrul). It meets every gate except the strict 2-of-3 main-fold CI rule, which it can't structurally meet (F1 is inert, and only 9% of trips are affected), plus two tiny glob side effects. Options:
-   - (a) keep B3 as champion;
-   - (b) amend the protocol (dated v4 entry) so that a feature confined by construction to one train group is judged on that group plus a no-harm check elsewhere, then re-evaluate H11 under v4;
-   - (c) pre-register **H11b**: H11 with `glob` kept on the uncorrected scale, removing the side effect.
-2. **27/28**: still a judgement call (B3, or B5_r50 + H12 as a possible second final selection). See F-21 and F-28.
-3. **Before any submission**: finish the final audit. Part 1 is done (`reports/final_audit.md`): metric, environment, tests, real-test D2 and dry-run format all PASS.
-   - **Finding A-1 (FAIL):** the official 2026 rest days 9 March and 11 May are missing from `calendar.py`, so two test-period long weekends are coded as normal days. Fixing it needs approval and a protocol re-run.
-   - Parts 1 and 4 of §9 wait for the final model choice. Nothing has been submitted.
+1. **H11 decision (Toghrul).** The calendar v2 re-test confirms the v1 picture. Options:
+   - (a) keep B3;
+   - (b) a dated protocol v4 for group-confined features;
+   - (c) a separately pre-registered **H11b** (H11 with `glob` kept on the uncorrected scale, removing the small side effect), run on calendar v2 only.
+2. **27/28 second selection:** deferred, per Toghrul. B5r50 + H12 still has the F2-warm and CS-QB losses.
+3. **Final audit §9 items 1 and 4** once the final model(s) are chosen, then a submission-file build. Nothing has been submitted.
 
 Submission limits per the user: 5/day, 100 total. Platform screenshot (2026-11-16): daily 0/5, total 0/100, and the submit dialog is accessible, so enrolment looks done. Nothing has been submitted.
 
 ## Resume
 ```
-cd ~/Projects/ady-datarace && uv sync && uv run pytest -q            # 63 tests
+cd ~/Projects/ady-datarace && uv sync && uv run pytest -q            # 84 tests
 uv run python scripts/run_phase2.py                                   # ~165 s, ~290 MB peak, appends 18 ledger rows
 uv run python scripts/run_phase2.py G_resid,B4_t14                    # subset (+B3_h56 ref) -> reports/phase2_extra.md
 uv run python scripts/run_phase3_exp1.py                              # ~30 s, ~125 MB, B5 level prior, appends 9 ledger rows
 uv run python scripts/run_phase3_exp2.py                              # ~30 s, ~175 MB, H12, appends 2 ledger rows
 uv run python scripts/run_phase3_h13.py                               # ~50 s, ~165 MB, H13, appends results to reports/phase3_h13.md + 2 ledger rows
-uv run python scripts/run_phase3_h11.py                               # ~50 s, ~140 MB, H11, appends results to reports/phase3_h11.md + 2 ledger rows
+uv run python scripts/run_phase3_h11.py                               # ~50 s, ~140 MB, H11 (now runs on calendar v2; the original E045/E046 were v1)
+uv run python scripts/run_calendar_v2.py                              # ~25 s, ~185 MB, calendar v1 vs v2 + v2 comparisons, appends 5 ledger rows
 ```
 Check `free -h` first: the GBM runs use up to about 300 MB and 2 threads.
 

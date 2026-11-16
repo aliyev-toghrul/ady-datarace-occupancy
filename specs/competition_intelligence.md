@@ -114,7 +114,7 @@ The original title-only table follows.
 | A5 | `departure_time` comes from the latest ticket sold, so it may encode schedule changes made after 2026-03-01 | a small leak risk | treat it as a schedule category, not a fine-grained signal |
 | A6 | Can we privately send raw rows to an AI coding service (here, the account owner's Claude account)? The licence bans sharing "with persons outside the competition" | confidentiality | **operating rule:** agents read schemas and aggregates from local scripts. No raw row dumps into prompts |
 | A7 | What is the daily submission limit? | it sets the LB budget | check the competition page |
-| A8 | **Mostly RESOLVED:** verified 2024–2026 calendars are encoded in `src/ady/calendar.py` (sources in v3 §4). Still open: weekend-transfer days for fixed holidays that fall on a weekend (e.g. 2026-03-08 is a Sunday and 2026-05-09 a Saturday), which aren't encoded unless verified | holiday features | check the sosial.gov.az 2026 calendar for Mar 9 and May 11 |
+| A8 | **RESOLVED 2026-11-16 (calendar v2, see `reports/calendar_v2.md`). Previously mostly resolved:** verified 2024–2026 calendars are encoded in `src/ady/calendar.py` (sources in v3 §4). Still open: weekend-transfer days for fixed holidays that fall on a weekend (e.g. 2026-03-08 is a Sunday and 2026-05-09 a Saturday), which aren't encoded unless verified | holiday features | check the sosial.gov.az 2026 calendar for Mar 9 and May 11 |
 | A9 | Is `capacity` "median during the training period" a single median over 2024–2026, so that it stays fixed for a train whose consist changed (709/710)? | it sets the occupancy level for regime flags | inspect per-train occupancy distributions once data is available |
 
 ## 9. Implications for modelling (INFERRED, to be tested)

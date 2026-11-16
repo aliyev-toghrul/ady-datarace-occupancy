@@ -9,7 +9,7 @@
 | 6 | Tests | **PASS** | `uv run pytest -q`: 63 passed. |
 | 3 | D2 on the real test set | **PASS** (B3_h56, B3_h56 + H11) | In-memory dry run with train < 2026-03-01 ≤ test. Single-row predictions equal the batch at rows 0, 1234, 4000 and 8013. |
 | — | Submission format | **PASS** (dry run, no file written) | `validate_submission` returns `[]` for both candidates (8,014 ids, finite, ≥ 0), and `['1 test ids missing']` on a deliberately broken copy. |
-| 2 | **Information cutoff: calendar** | **FAIL (1 finding)** | See below |
+| 2 | **Information cutoff: calendar** | **RESOLVED 2026-11-16 (calendar v2, `d93ea87`)** | Finding A-1 below; re-evaluation in `reports/calendar_v2.md` |
 | 1, 4 | Full code review of the prediction path; per-fold temporal reconstruction for the final model | **PENDING** | These depend on which final model(s) Toghrul selects (H11 decision, 27/28 decision). |
 
 ## Finding A-1: two 2026 weekend-transfer rest days are missing (test period)
@@ -48,3 +48,11 @@ Five-day-week rest days listed officially. ✗ = not encoded as `nonwork` in `ca
   - In the training history, these days are coded `normal`, so the B3 direction × daytype factor learns from mislabelled days.
   - The two 2026 days mislabel two test-period long weekends: 7–9 March (public window) and 9–11 May (private window).
 - **Fix (needs approval).** Add the verified dates to `COMPENSATORY`, plus the two election days as a separate one-off list. Then re-run the champion and the candidates under protocol v3, since every model's calendar input changes.
+
+## A-1 verified and resolved (2026-11-16)
+- **Verified against the original pages.** Downloaded locally, then read from the raw page text rather than an extracted summary. Each date's sentence is quoted in `reports/calendar_v2.md` §1.
+- **20 January is confirmed.** It is in every year's "iş günü hesab edilmir" list: "20 yanvar – Ümumxalq hüzn günü". This supersedes the "unverified" note above.
+- **Also found:** 2024-01-07 (Sunday) was an official working day. Encoded as an override.
+- **2024-12-23** was only a provisional placeholder. Not encoded.
+- **Implemented as calendar v2.** v1 is frozen and reproduces the historical scores; the test checks E008 F1.
+- **Re-evaluation.** Champion B3_h56 v2: mean3_warm 0.1033 (v1: 0.1042). No verdict changed.
