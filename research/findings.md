@@ -101,3 +101,12 @@ So the pattern is out on Saturday, back on Sunday. Pooling across directions wid
   - H11: 0.1033 → 0.1011, INCONCLUSIVE with a strong positive lean;
   - B5r50 + H12: 27/28 gain significant, F2-warm and CS-QB losses remain.
 - **Test exposure.** Two corrected blocks fall in the test windows (7–9 March, 9–11 May 2026): 80 of 807 test trips (24 of them 27/28) are on changed dates.
+
+## 2026-11-16, H11b (EXPLORATORY, post hoc; calendar v2; pre-registered in `7b869e3`; details in `reports/phase3_h11b.md`)
+
+**F-34. Keeping the network prior on the uncorrected scale removes H11's side effects, and also its F3 significance.**
+- H11b corrects only 709/710's own level. Every other prediction is bit-identical to B3 (tested, and verified on all 11 folds and scenarios). mean3_warm 0.1033 → 0.1012 (H11: 0.1011).
+- No main fold has CI < 0: F3 warm −0.0061 … +0.0002, F2 warm −0.0092 … +0.0029.
+- **H11's F3 ✓ was partly the shifted `glob` helping the core trains in F3** (H11b − H11 F3 core: +0.0002 … +0.0004).
+- The clean 709/710 effect is a large bias removal on 49–64 trips per fold, which the protocol's per-fold CIs can't resolve.
+- Exploratory: the formula was motivated by H11's results.

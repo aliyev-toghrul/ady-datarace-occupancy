@@ -1,4 +1,4 @@
-# Handoff: 2026-11-16 (Claude Code, session 3, calendar v2 done)
+# Handoff: 2026-11-16 (Claude Code, H11b exploratory done)
 
 ## Done
 - **Phase 1** (2026-11-15): data audit, protocol v2, baselines B0–B3. See `reports/data_audit.md` and `reports/baselines.md`.
@@ -50,6 +50,12 @@
   - Tests: 84 pass (21 new calendar tests).
   - **From now on, compare only runs on the same calendar version.**
 
+- **H11b (EXPLORATORY, post hoc, calendar v2)** (pre-registration, code, 10 tests and runner `7b869e3`; ledger `*_B3_h56+H11b_calv2`; report `reports/phase3_h11b.md`):
+  - H11 with `glob` kept on the uncorrected scale. Non-709/710 predictions are bit-identical to B3.
+  - **INCONCLUSIVE.** mean3_warm 0.1033 → 0.1012, and the side effects are gone. But no main fold has CI < 0: F3 −0.0061 … +0.0002, F2 warm −0.0092 … +0.0029.
+  - H11's earlier F3 ✓ was partly the glob shift helping the core trains (F-34).
+  - Tests: 94 pass.
+
 ## Competition objective: a future outcome, not an active session goal
 The top-3 private-leaderboard finish is the project's objective. It can only be known after the competition closes on **2026-11-30 15:00 Asia/Baku**, and it depends on submissions and final selections that only Toghrul makes. Agents should **not** run it as a session `/goal` or a stop condition. Each session should work on a bounded, approved task and stop at that task's boundary, with a handoff. (2026-11-16: a session `/goal` with this condition caused a repeated stop-hook loop after the authorized work was finished.)
 
@@ -88,18 +94,18 @@ These are validation scores only. Nothing has been submitted.
 5. Weekend-transfer holiday days (e.g. Mar 9 and May 11, 2026) aren't encoded (A8).
 
 ## Next actions (each needs approval, none started)
-1. **H11 decision (Toghrul).** The calendar v2 re-test confirms the v1 picture. Options:
-   - (a) keep B3;
-   - (b) a dated protocol v4 for group-confined features;
-   - (c) a separately pre-registered **H11b** (H11 with `glob` kept on the uncorrected scale, removing the small side effect), run on calendar v2 only.
-2. **27/28 second selection:** deferred, per Toghrul. B5r50 + H12 still has the F2-warm and CS-QB losses.
-3. **Final audit §9 items 1 and 4** once the final model(s) are chosen, then a submission-file build. Nothing has been submitted.
+1. **709/710 regime: a judgement call for Toghrul, not a protocol promotion.** The validation folds can't resolve the effect: H11 and H11b are both INCONCLUSIVE.
+   - **For** H11b in the final model: it is the cleanest form (others bit-identical to B3), the mechanism is documented by the organizers, ρ is stable at about 0.72, and 39% of B3's 709/710 test-level weight is regime-depressed (F-30).
+   - **Against:** no fold-level significance, and H11b is post hoc.
+   - Options: keep B3; or adopt B3 + H11b as one of the two final selections. Either requires Toghrul's explicit choice.
+2. **27/28 second selection:** deferred.
+3. **Final audit §9 items 1 and 4** after the final model choice, then a submission-file build. Each submission or final selection needs separate, explicit authorization. Nothing has been submitted.
 
 Submission limits per the user: 5/day, 100 total. Platform screenshot (2026-11-16): daily 0/5, total 0/100, and the submit dialog is accessible, so enrolment looks done. Nothing has been submitted.
 
 ## Resume
 ```
-cd ~/Projects/ady-datarace && uv sync && uv run pytest -q            # 84 tests
+cd ~/Projects/ady-datarace && uv sync && uv run pytest -q            # 94 tests
 uv run python scripts/run_phase2.py                                   # ~165 s, ~290 MB peak, appends 18 ledger rows
 uv run python scripts/run_phase2.py G_resid,B4_t14                    # subset (+B3_h56 ref) -> reports/phase2_extra.md
 uv run python scripts/run_phase3_exp1.py                              # ~30 s, ~125 MB, B5 level prior, appends 9 ledger rows
@@ -107,6 +113,7 @@ uv run python scripts/run_phase3_exp2.py                              # ~30 s, ~
 uv run python scripts/run_phase3_h13.py                               # ~50 s, ~165 MB, H13, appends results to reports/phase3_h13.md + 2 ledger rows
 uv run python scripts/run_phase3_h11.py                               # ~50 s, ~140 MB, H11 (now runs on calendar v2; the original E045/E046 were v1)
 uv run python scripts/run_calendar_v2.py                              # ~25 s, ~185 MB, calendar v1 vs v2 + v2 comparisons, appends 5 ledger rows
+uv run python scripts/run_phase3_h11b.py                              # ~30 s, ~135 MB, H11b exploratory (calendar v2), appends 1 ledger row
 ```
 Check `free -h` first: the GBM runs use up to about 300 MB and 2 threads.
 
