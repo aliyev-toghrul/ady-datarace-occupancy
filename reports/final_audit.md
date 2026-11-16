@@ -31,3 +31,20 @@
 - Any submission.
 
 All three wait for Toghrul.
+
+## A-1 extended: 2024/2025 calendars checked (official sosial.gov.az pages, approved 2023-12-15 and 2024-12-16)
+
+Five-day-week rest days listed officially. ✗ = not encoded as `nonwork` in `calendar.py`:
+
+| Year | Official rest days (holiday ∩ weekend transfers, etc.) | Missing in code |
+|---|---|---|
+| 2024 | 3, 4, 5 Jan; 25, 26 Mar; 18, 19 Jun; 11 Nov. Also 7 Feb (early presidential election, non-working) | ✗ 2024-11-11, ✗ 2024-02-07 |
+| 2025 | 3 Jan; 10, 25, 26 Mar; 1 Apr; 9, 16 Jun; 10, 11 Nov. Also 29 Jan (municipal elections, non-working) | ✗ 2025-01-03, ✗ 2025-03-10, ✗ 2025-06-16, ✗ 2025-11-10, ✗ 2025-11-11, ✗ 2025-01-29 |
+| 2026 | 9, 25, 26, 27, 30 Mar; 11, 29 May (test period) | ✗ **2026-03-09**, ✗ **2026-05-11** |
+
+- **20 January (National Mourning Day).** The page extraction lists it with the holidays, but whether it is a *non-working* day is **unverified**: the extraction mixed tables, so read the original page before encoding it. It is not encoded now.
+- **Election days.** These are one-off decisions (CEC), not calendar rules. They are eligible as historical facts for the training years. They don't affect the test.
+- **Effect.**
+  - In the training history, these days are coded `normal`, so the B3 direction × daytype factor learns from mislabelled days.
+  - The two 2026 days mislabel two test-period long weekends: 7–9 March (public window) and 9–11 May (private window).
+- **Fix (needs approval).** Add the verified dates to `COMPENSATORY`, plus the two election days as a separate one-off list. Then re-run the champion and the candidates under protocol v3, since every model's calendar input changes.
