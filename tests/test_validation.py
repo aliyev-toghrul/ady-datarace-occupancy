@@ -53,3 +53,50 @@ def test_test_schema_matches_train(train):
     test = load("test")
     assert set(train.columns) - set(test.columns) == {"occupancy"}
     assert test.id.is_unique and len(test) == 8014
+
+
+@needs_data
+def test_cold_start_scenario_truncates_route_history(train):
+    from ady.validation import CS_FOLDS
+    for fold in CS_FOLDS[1:]:
+        hist, val = split(train, fold)
+        r = hist[hist.route == fold.truncate_route]
+        assert r.trip_date.min() >= pd.Timestamp(fold.cutoff) - pd.Timedelta(days=fold.keep_days)
+        assert set(val.train_n) <= set(fold.score_trains)
+        assert (hist.route != fold.truncate_route).any()  # other routes keep full history
+
+
+@needs_data
+def test_b4_row_independent(train):
+    fold = FOLDS[0]
+    hist, val = split(train, fold)
+    full = MODELS["B4"](hist, val, fold.cutoff, {"tau": 45})
+    part = MODELS["B4"](hist, val.iloc[::7], fold.cutoff, {"tau": 45})
+    np.testing.assert_allclose(part, full[::7])
+
+
+@needs_data
+def test_gbm_features_row_independent_and_target_blind(train):
+    """D2 for the LightGBM feature builder: features of a row never depend on other target rows."""
+    from ady.gbm import build_features
+    fold = FOLDS[2]
+    hist, val = split(train, fold)
+    full = build_features(hist, val, fold.cutoff)
+    sub = val.iloc[::11]
+    part = build_features(hist, sub, fold.cutoff)
+    pd.testing.assert_frame_equal(part, full.iloc[::11])
+    blind = build_features(hist, val.assign(occupancy=0.0), fold.cutoff)
+    pd.testing.assert_frame_equal(blind, full)
+
+
+@needs_data
+def test_gbm_features_single_row_matches_batch(train):
+    """Strongest D2 check: predicting each row alone gives the same features as predicting in batch."""
+    from ady.gbm import build_features
+    fold = FOLDS[0]
+    hist, val = split(train, fold)
+    pick = val[val.segment_order >= 5].iloc[[0, 500, 1500]]  # rows whose segment_order != batch min
+    full = build_features(hist, val, fold.cutoff).loc[pick.index]
+    for i in pick.index:
+        one = build_features(hist, val.loc[[i]], fold.cutoff)
+        pd.testing.assert_frame_equal(one, full.loc[[i]], check_categorical=False)

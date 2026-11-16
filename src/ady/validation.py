@@ -20,6 +20,17 @@ class Fold:
     name: str
     cutoff: str
     end: str  # inclusive
+    score_trains: tuple = TEST_TRAINS
+    truncate_route: str | None = None  # simulate a new route: keep only its last `keep_days` before cutoff
+    keep_days: int = 49
+
+    def data(self, df: pd.DataFrame) -> pd.DataFrame:
+        """The dataset as seen in this scenario (applied identically to every model)."""
+        if self.truncate_route is None:
+            return df
+        start = pd.Timestamp(self.cutoff) - pd.Timedelta(days=self.keep_days)
+        drop = (df.route == self.truncate_route) & (df.trip_date < start)
+        return df[~drop]
 
 
 FOLDS = (
@@ -29,11 +40,22 @@ FOLDS = (
     Fold("F4", "2026-02-01", "2026-02-28"),  # diagnostic: Gəncə–Qəbələ with ~3 weeks of history
 )
 CORE_TRAINS = (731, 732, 733, 734)
+QZ, QB = "Bakı-Qazax-Bakı", "Bakı-Qəbələ-Bakı"
+# Cold-start scenarios (protocol v3). CSR = real launch of 731-734 on 2024-06-14 (~7 weeks history at cutoff).
+# CS-* = simulated new route: the whole route keeps only its last 49 days (as 27/28 have ~7 weeks in test).
+CS_FOLDS = (
+    Fold("CSR", "2024-08-01", "2024-11-30", CORE_TRAINS),
+    *(Fold(f"CS-QZ-{c[2:7]}", c, e, CORE_TRAINS, QZ) for c, e in
+      [("2025-03-01", "2025-06-30"), ("2025-07-01", "2025-10-31"), ("2025-11-01", "2026-02-28")]),
+    *(Fold(f"CS-QB-{c[2:7]}", c, e, (709, 710), QB) for c, e in
+      [("2025-03-01", "2025-06-30"), ("2025-07-01", "2025-10-31"), ("2025-11-01", "2026-02-28")]),
+)
 
 
 def split(df: pd.DataFrame, fold: Fold) -> tuple[pd.DataFrame, pd.DataFrame]:
+    df = fold.data(df)
     hist = df[df.trip_date < fold.cutoff]
-    val = df[(df.trip_date >= fold.cutoff) & (df.trip_date <= fold.end) & df.train_n.isin(TEST_TRAINS)]
+    val = df[(df.trip_date >= fold.cutoff) & (df.trip_date <= fold.end) & df.train_n.isin(fold.score_trains)]
     assert hist.trip_date.max() < val.trip_date.min()
     return hist, val
 

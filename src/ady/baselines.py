@@ -126,3 +126,61 @@ def b3_level_profile(hist, rows, cutoff, cfg):
 
 
 MODELS = {"B0": b0_global, "B1": b1_hier, "B2": b2_recency_dow, "B3": b3_level_profile}
+
+
+def _month_index(t: pd.DataFrame, m: float) -> pd.Series:
+    """Calendar-month demand index from daily-era trips, pooled over trains, shrunk toward 1."""
+    d = t[t.trip_date >= DAILY_START].copy()
+    d["rel"] = d["level"] / d.groupby("train_n")["level"].transform("mean")
+    g = d.groupby(d.trip_date.dt.month).rel.agg(["sum", "count"])
+    s = (g["sum"] + m) / (g["count"] + m)
+    return s.reindex(range(1, 13), fill_value=1.0)
+
+
+def b4_coldstart(hist, rows, cutoff, cfg):
+    """B3 with a horizon-dependent level: L(h) = L_long + exp(-h/tau) * (L_short - L_long).
+
+    Short-window level reacts to recent changes (new routes, regime shifts); the long level is
+    what the forecast reverts to as the horizon grows. h = days from cutoff to the row's own date.
+    """
+    mf, m = cfg.get("mf", 5), cfg.get("m", 10)
+    ml, hs, hl, tau = cfg.get("m_level", 2), cfg.get("hl_short", 14), cfg.get("hl_long", 112), cfg.get("tau", 45)
+    t = _trip_table(hist)
+    fd = _factor(t, ["train_n", "dow"], "r", mf)
+    t = t.merge(fd, on=["train_n", "dow"], how="left").rename(columns={"f": "fd"})
+    t["r2"] = t.r / t.fd
+    use_hol = cfg.get("holiday", True)
+    if use_hol:
+        fh = _factor(t, ["direction", "daytype"], "r2", mf)
+        t = t.merge(fh, on=["direction", "daytype"], how="left").rename(columns={"f": "fh"})
+    else:
+        t["fh"] = 1.0
+    t["level"] = t.tmean / (t.fd * t.fh)
+    S = _month_index(t, cfg.get("ms", 20)) if cfg.get("season") else pd.Series(1.0, index=range(1, 13))
+    t["level"] = t.level / S.reindex(t.trip_date.dt.month).to_numpy()
+
+    glob = np.average(t.level, weights=_decay(t.trip_date, cutoff, hl))
+
+    def lv(half_life):
+        w = _decay(t.trip_date, cutoff, half_life)
+        g = t.assign(_w=w, _wl=w * t.level).groupby("train_n")[["_wl", "_w"]].sum()
+        return ((g._wl + ml * glob) / (g._w + ml))
+
+    tab = pd.DataFrame({"Ls": lv(hs), "Ll": lv(hl)}).reset_index()
+    r = _row_cal(rows)
+    j = r[["train_n"]].merge(tab, on="train_n", how="left")
+    Ls, Ll = j.Ls.fillna(glob).to_numpy(), j.Ll.fillna(glob).to_numpy()
+    h = (r.trip_date - pd.Timestamp(cutoff)).dt.days.to_numpy()
+    beta = np.exp(-h / tau) if tau else 0.0
+    L = Ll + beta * (Ls - Ll)
+
+    hh = hist.merge(t[["trip_id", "tmean"]], on="trip_id")
+    hh = hh.assign(prof=hh.occupancy / hh.tmean)
+    prof = _hier(hh, rows, "prof", _decay(hh.trip_date, cutoff, cfg.get("hl_prof", 56)), SEG_KEYS, m, 1.0)
+    f = _lookup(r, fd, ["train_n", "dow"])
+    if use_hol:
+        f = f * _lookup(r, fh, ["direction", "daytype"])
+    return L * f * prof * S.reindex(r.trip_date.dt.month).to_numpy()
+
+
+MODELS["B4"] = b4_coldstart
