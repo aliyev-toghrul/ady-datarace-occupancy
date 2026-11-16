@@ -57,3 +57,15 @@ Each entry cites experiment IDs from `experiments/ledger.csv` (protocol v2, git 
 **F-22. The dominant 27/28 error is day-of-week contrast, not level.** In F4, 27/28 error is entirely trip-level. After the route prior, bias² is 0.0012 of an MSE of 0.054. Actual occupancy is 0.05–0.10 on weekdays against 0.35–0.51 at weekends, and history shows the same shape (0.10–0.15 vs 0.51–0.55). The prediction compresses it to 0.16–0.18 vs 0.28–0.32, because the per-train day-of-week factor (6 trips per day, shrunk toward 1 with mf = 5) flattens a 4–5× ratio to about 1.8×. → H12.
 
 **F-23. Reproducibility and leakage.** B5 with the network prior and m = 10 reproduces B3 bit for bit on all four folds (test). The batch, subset, single-row and scrambled-label checks pass for 5 B5 configs. A rerun of the primary was identical. The run takes about 30 s at 125 MB peak.
+
+## 2026-11-16, Phase 3 exp 2: route-pooled day-of-week factor H12 (protocol v3, git 2d1f8b0, E041–E042; details in `reports/phase3_exp2.md`)
+
+**F-24. H12 on its own is not an improvement.** B3 + H12: F4 on 27/28 goes from 0.256 to 0.250 (CI spans 0). CS-QZ-25-11 is significantly worse, and pooled CS-QZ is worse even with a Bonferroni-adjusted CI. Main folds, core trains and every 709/710 and CS-QB score are unchanged, so the daily-service rule isolates the change as intended. mean3_warm is 0.1043.
+
+**F-25. Combined with the light route prior, it gives the first significant 27/28 gain, but not a promotable model.** B5_route_m10_r50 + H12 takes F4 on 27/28 from 0.256 to 0.229 and F4 from 0.160 to 0.147. Both CIs stay below 0 after Bonferroni adjustment over 3 pre-specified challengers. It keeps all of B5's guardrail losses (F2-warm and CS-QB-25-03 and -25-11 worse). The gain needs both parts: the level must come down and the weekday/weekend contrast must widen.
+
+**F-26. 27/28 have direction-specific weekend peaks.** Ratios to the monthly mean:
+- 27 (Gəncə→Qəbələ): Sat 2.96, Sun 2.02.
+- 28 (return): Sat 1.82, Sun 2.56.
+
+So the pattern is out on Saturday, back on Sunday. Pooling across directions widens the weekday/weekend contrast (Sun/weekday factor ratio 1.6 → 2.6; weekday bias +0.18 → +0.14) but blurs Saturday versus Sunday (Saturday bias +0.11 → +0.26). Even the established Qazax trains have train-specific weekday shapes (733 vs 731), which is why route pooling slightly hurts CS-QZ.
