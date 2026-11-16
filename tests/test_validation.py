@@ -412,3 +412,72 @@ def test_calendar_v1_reproduces_historical_champion_score(train):
         assert weighted_rmse(val.occupancy, p, val.n_segments) == pytest.approx(0.12381, abs=6e-6)
     finally:
         bl._CAL = saved
+
+
+# ---- Phase 3 H11b: regime correction, network prior on the uncorrected scale ----
+H11B = {"half_life": 56, "prior": "global", "m_level": 10, "regime": True, "regime_glob": "raw"}
+
+
+@needs_data
+@pytest.mark.parametrize("fold", FOLDS, ids=lambda f: f.name)
+def test_h11b_unaffected_trains_bit_identical_to_b3(train, fold):
+    from ady.route_prior import b5_route_prior, level_table
+    hist, val = split(train, fold)
+    b3 = MODELS["B3"](hist, val, fold.cutoff, {"half_life": 56})
+    h11b = b5_route_prior(hist, val, fold.cutoff, H11B)
+    other = ~val.train_n.isin([709, 710]).to_numpy()
+    np.testing.assert_array_equal(h11b[other], b3[other])
+    _, _, g_b = level_table(hist, fold.cutoff, H11B)
+    _, _, g_3 = level_table(hist, fold.cutoff, {"half_life": 56, "prior": "global", "m_level": 10})
+    assert g_b == g_3  # network prior on the uncorrected scale
+
+
+@needs_data
+@pytest.mark.parametrize("fi", [1, 2, 3], ids=["F3", "F2", "F4"])
+def test_h11b_formula_and_cutoff_safety(train, fi):
+    """709/710 level = (S_corrected + 10*glob_raw)/(W + 10); poisoning post-cutoff labels changes nothing."""
+    from ady.route_prior import _decay, _trip_levels, b5_route_prior, level_table
+    fold = FOLDS[fi]
+    hist, val = split(train, fold)
+    tr, _, glob = level_table(hist, fold.cutoff, H11B)
+    t, _, _ = _trip_levels(hist, 5, True, regime=True)
+    w = _decay(t.trip_date, fold.cutoff, 56)
+    assert glob == pytest.approx(float((w * t.level_raw).sum() / w.sum()), rel=1e-12)
+    for tn in (709, 710):
+        m = (t.train_n == tn).to_numpy()
+        expect = ((w[m] * t.level[m]).sum() + 10 * glob) / (w[m].sum() + 10)
+        assert tr.loc[tn, "L"] == pytest.approx(expect, rel=1e-12)
+    poisoned = train.assign(occupancy=np.where(train.trip_date >= fold.cutoff, 9.0, train.occupancy))
+    h2, v2 = split(poisoned, fold)
+    np.testing.assert_array_equal(b5_route_prior(h2, v2, fold.cutoff, H11B), b5_route_prior(hist, val, fold.cutoff, H11B))
+
+
+@needs_data
+def test_h11b_inert_where_rho_undefined_and_rejects_route_prior(train):
+    from ady.route_prior import b5_route_prior
+    from ady.validation import CS_FOLDS
+    for fold in (FOLDS[0], *CS_FOLDS):
+        hist, val = split(train, fold)
+        np.testing.assert_array_equal(b5_route_prior(hist, val, fold.cutoff, H11B),
+                                      MODELS["B3"](hist, val, fold.cutoff, {"half_life": 56}))
+    hist, val = split(train, FOLDS[3])
+    with pytest.raises(AssertionError):
+        b5_route_prior(hist, val, FOLDS[3].cutoff, H11B | {"prior": "route", "m_route": 50})
+
+
+@needs_data
+@pytest.mark.parametrize("fi", [2, 3], ids=["F2", "F4"])
+def test_h11b_row_independent_single_row_order_target_blind_deterministic(train, fi):
+    from ady.route_prior import b5_route_prior
+    fold = FOLDS[fi]
+    hist, val = split(train, fold)
+    full = b5_route_prior(hist, val, fold.cutoff, H11B)
+    np.testing.assert_array_equal(b5_route_prior(hist, val, fold.cutoff, H11B), full)
+    np.testing.assert_allclose(b5_route_prior(hist, val.iloc[::11], fold.cutoff, H11B), full[::11])
+    perm = np.random.default_rng(7).permutation(len(val))
+    np.testing.assert_allclose(b5_route_prior(hist, val.iloc[perm], fold.cutoff, H11B), full[perm])
+    q = np.flatnonzero(val.train_n.isin([709, 710]).to_numpy())
+    for i in [0, len(val) - 1, *(q[[0, -1]] if len(q) else [])]:
+        np.testing.assert_allclose(b5_route_prior(hist, val.iloc[[i]], fold.cutoff, H11B), full[[i]])
+    blind = val.assign(occupancy=np.random.default_rng(8).permutation(val.occupancy.to_numpy()))
+    np.testing.assert_allclose(b5_route_prior(hist, blind, fold.cutoff, H11B), full)

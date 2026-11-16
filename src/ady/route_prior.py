@@ -89,6 +89,7 @@ def _trip_levels(hist: pd.DataFrame, mf: float, holiday: bool, dow_pool: bool = 
         fh = _factor(t, ["direction", "daytype"], "r2", mf)
         t = t.drop(columns="f").merge(fh, on=["direction", "daytype"], how="left").assign(f=lambda d: d.f * d.r / d.r2)
     t["level"] = t.tmean / t.f
+    t["level_raw"] = t.level  # uncorrected scale (H11b keeps the network prior on it)
     if regime:
         rho = regime_ratio(hist)
         t.loc[in_regime(t.train_n, t.trip_date), "level"] /= rho
@@ -132,7 +133,11 @@ def level_table(hist: pd.DataFrame, cutoff: str, cfg: dict) -> tuple[pd.DataFram
         mbt = backtest_m(t, cutoff, hl)
         cfg = cfg | {k: mbt for k in ("m_level", "m_route") if cfg.get(k) == "bt"}
     t["_w"] = _decay(t.trip_date, cutoff, hl)
-    glob = (t._w * t.level).sum() / t._w.sum()
+    if cfg.get("regime_glob") == "raw":  # H11b: correct 709/710's own level, not the network prior
+        assert cfg.get("regime") and cfg.get("prior", "global") == "global", "H11b is defined for the global prior only"
+        glob = (t._w * t.level_raw).sum() / t._w.sum()
+    else:
+        glob = (t._w * t.level).sum() / t._w.sum()
     local = cfg.get("sigma2_local", False)
     tr = _group_stats(t, "train_n")
     if cfg.get("prior", "global") == "route":
