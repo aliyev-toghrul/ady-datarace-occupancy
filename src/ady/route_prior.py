@@ -28,6 +28,7 @@ import numpy as np
 import pandas as pd
 
 from ady.baselines import SEG_KEYS, _decay, _factor, _hier, _lookup, _row_cal, _trip_table
+from ady.dow_pool import pooled_dow_factor
 
 TAU2_FLOOR = 1e-4  # keeps B well-defined when the moment estimate of tau2 is <= 0
 BT_GRID = (0, 1, 2, 5, 10, 20, 50, 100, 200)
@@ -64,10 +65,15 @@ def backtest_m(t: pd.DataFrame, cutoff: str, hl: float, keep: int = 49, horizon:
     return float(min(err, key=err.get))
 
 
-def _trip_levels(hist: pd.DataFrame, mf: float, holiday: bool):
-    """De-seasonalised trip levels exactly as in B3 (same factors, same order of operations)."""
+def _trip_levels(hist: pd.DataFrame, mf: float, holiday: bool, dow_pool: bool = False):
+    """De-seasonalised trip levels exactly as in B3 (same factors, same order of operations).
+
+    dow_pool=True swaps B3's per-train day-of-week factor for the route-pooled one (H12)."""
     t = _trip_table(hist)
-    fd = _factor(t, ["train_n", "dow"], "r", mf)
+    if dow_pool:
+        fd = pooled_dow_factor(t, hist.groupby("train_n").route.first(), mf)
+    else:
+        fd = _factor(t, ["train_n", "dow"], "r", mf)
     t = t.merge(fd, on=["train_n", "dow"], how="left")
     t["r2"] = t.r / t.f
     fh = None
@@ -108,7 +114,7 @@ def _shrink(g: pd.DataFrame, prior: pd.Series | float, m, sigma2_local: bool = F
 
 def level_table(hist: pd.DataFrame, cutoff: str, cfg: dict) -> tuple[pd.DataFrame, pd.DataFrame | None, float]:
     """Per-train level table (W, n_eff, mean, prior, B, L) plus the route table, from history only."""
-    t, _, _ = _trip_levels(hist, cfg.get("mf", 5), cfg.get("holiday", True))
+    t, _, _ = _trip_levels(hist, cfg.get("mf", 5), cfg.get("holiday", True), cfg.get("dow_pool", False))
     hl = cfg.get("half_life", 56)
     if "bt" in (cfg.get("m_level"), cfg.get("m_route")):
         mbt = backtest_m(t, cutoff, hl)
@@ -134,7 +140,7 @@ def b5_route_prior(hist, rows, cutoff, cfg):
     """B3 with a configurable level prior. cfg: prior ('global'|'route'), m_level, m_route (number or 'eb')."""
     mf, hl, m = cfg.get("mf", 5), cfg.get("half_life", 56), cfg.get("m", 10)
     holiday = cfg.get("holiday", True)
-    t, fd, fh = _trip_levels(hist, mf, holiday)
+    t, fd, fh = _trip_levels(hist, mf, holiday, cfg.get("dow_pool", False))
     tr, ro, glob = level_table(hist, cutoff, cfg)
 
     r = _row_cal(rows)

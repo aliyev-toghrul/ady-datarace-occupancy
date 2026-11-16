@@ -147,3 +147,59 @@ def test_b5_level_table_is_sane_and_deterministic(train, cfg):
     b, _, gb = level_table(hist, fold.cutoff, cfg)
     pd.testing.assert_frame_equal(a, b)
     assert ga == gb and a.B.between(0, 1).all() and np.isfinite(a.L).all()
+
+
+# ---- Phase 3 exp 2: route-pooled day-of-week factor (H12) ----
+H12_CFGS = [{"half_life": 56, "prior": "global", "m_level": 10, "dow_pool": True},
+            {"half_life": 56, "prior": "route", "m_level": 10, "m_route": 50, "dow_pool": True}]
+
+
+def test_h12_factor_matches_hand_computation():
+    """Synthetic: two daily trains on route R pool their weekday ratios; a weekend train is untouched."""
+    from ady.dow_pool import pooled_dow_factor
+    rows = []
+    for tn, rr in [(1, 2.0), (2, 4.0)]:
+        for d in range(7):
+            rows += [{"train_n": tn, "dow": d, "r": rr if d == 6 else 0.5}] * 2
+    rows += [{"train_n": 9, "dow": 6, "r": 1.0}] * 3
+    t = pd.DataFrame(rows)
+    f = pooled_dow_factor(t, pd.Series({1: "R", 2: "R", 9: "R"}), mf=5).set_index(["train_n", "dow"]).f
+    f_route_sun = (2 * 2.0 + 2 * 4.0 + 5) / (4 + 5)
+    assert f[(1, 6)] == pytest.approx((2 * 2.0 + 5 * f_route_sun) / (2 + 5))
+    assert f[(9, 6)] == pytest.approx((3 * 1.0 + 5) / (3 + 5))  # B3 formula, not pooled
+    assert (9, 0) not in f.index  # weekday it never ran: lookup falls back to 1.0 as in B3
+
+
+@needs_data
+@pytest.mark.parametrize("fold", FOLDS, ids=lambda f: f.name)
+def test_h12_leaves_non_daily_trains_exactly_as_b3(train, fold):
+    from ady.baselines import _factor, _trip_table
+    from ady.dow_pool import daily_trains, pooled_dow_factor
+    hist, _ = split(train, fold)
+    t = _trip_table(hist)
+    daily = set(daily_trains(t))
+    assert {731, 732, 733, 734} <= daily and not daily & {709, 710, 71, 72}
+    if fold.name == "F4":
+        assert {27, 28} <= daily
+    b3 = _factor(t, ["train_n", "dow"], "r", 5).set_index(["train_n", "dow"]).f
+    h12 = pooled_dow_factor(t, hist.groupby("train_n").route.first(), 5).set_index(["train_n", "dow"]).f
+    other = [k for k in b3.index if k[0] not in daily]
+    np.testing.assert_array_equal(h12.loc[other].to_numpy(), b3.loc[other].to_numpy())
+    assert set(h12.index) - set(b3.index) <= {k for k in h12.index if k[0] in daily}
+
+
+@needs_data
+@pytest.mark.parametrize("cfg", H12_CFGS, ids=["B3+H12", "B5r50+H12"])
+@pytest.mark.parametrize("fi", [0, 3], ids=["F1", "F4"])
+def test_h12_row_independent_single_row_target_blind_deterministic(train, cfg, fi):
+    from ady.route_prior import b5_route_prior
+    fold = FOLDS[fi]
+    hist, val = split(train, fold)
+    full = b5_route_prior(hist, val, fold.cutoff, cfg)
+    np.testing.assert_array_equal(b5_route_prior(hist, val, fold.cutoff, cfg), full)
+    np.testing.assert_allclose(b5_route_prior(hist, val.iloc[::13], fold.cutoff, cfg), full[::13])
+    gq = np.flatnonzero(val.train_n.isin([27, 28]).to_numpy())
+    for i in [0, len(val) - 1, *(gq[[0, -1]] if len(gq) else [])]:
+        np.testing.assert_allclose(b5_route_prior(hist, val.iloc[[i]], fold.cutoff, cfg), full[[i]])
+    blind = val.assign(occupancy=np.random.default_rng(2).permutation(val.occupancy.to_numpy()))
+    np.testing.assert_allclose(b5_route_prior(hist, blind, fold.cutoff, cfg), full)
