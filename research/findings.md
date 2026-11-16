@@ -69,3 +69,11 @@ Each entry cites experiment IDs from `experiments/ledger.csv` (protocol v2, git 
 - 28 (return): Sat 1.82, Sun 2.56.
 
 So the pattern is out on Saturday, back on Sunday. Pooling across directions widens the weekday/weekend contrast (Sun/weekday factor ratio 1.6 → 2.6; weekday bias +0.18 → +0.14) but blurs Saturday versus Sunday (Saturday bias +0.11 → +0.26). Even the established Qazax trains have train-specific weekday shapes (733 vs 731), which is why route pooling slightly hurts CS-QZ.
+
+## 2026-11-16, Phase 3 H13: direction-preserving weekday/weekend pooling (protocol v3, pre-registered in `9950d83`, E043–E044; details in `reports/phase3_h13.md`)
+
+**F-27. H13 is rejected.** The pooled weekday/weekend contrast was combined with each train's own day split, with B3's mf = 5 and H12's daily-service rule. F4 on 27+28: 0.273 vs 0.256 for B3 (CI −0.040 … +0.072). Combined with B5_r50: 0.2411, the same as B5_r50. mean3_warm, core trains, F1/F3/F2 and CS-QB are unchanged. CS-QZ is unharmed, an improvement over H12. The pre-registered mechanism failed: the Saturday bias rose to +0.36 (H12: +0.26, B3: +0.11).
+
+**F-28. With the level biased high, the multiplicative model cannot use a correct weekday/weekend contrast.** H13 restores most of 27's contrast (Sat/weekday factor ratio 4.6 vs 2.2 under B3; raw 6.2) and halves the weekday MSE (0.037 → 0.018). But the over-estimated 27/28 level (F-20, F-21) times a large weekend multiplier overshoots the weekend (predicted about 0.71 vs actual 0.35 and 0.51). The day-of-week shape and the level are not separable improvements for 27/28: a fix to one exposes the error in the other.
+
+**F-29. With 2–3 trips per day, B3's mf = 5 erases a train's own Sat/Sun split.** Under H13, 27's Sat/Sun ratio is 1.13 (raw 1.47) and 28's is 0.89 (raw 0.71). F4's weekend error on 27/28 is mostly variance (var_resid 0.12–0.15 of a 0.18–0.25 MSE) across 4 Saturdays and 4 Sundays per train. Day-split effects on this route can't be validated with the available folds.

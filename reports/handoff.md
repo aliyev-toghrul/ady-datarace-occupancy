@@ -1,4 +1,4 @@
-# Handoff: 2026-11-16 (Claude Code, session 3, Phase 3 exp 2 done)
+# Handoff: 2026-11-16 (Claude Code, session 3, Phase 3 H13 done)
 
 ## Done
 - **Phase 1** (2026-11-15): data audit, protocol v2, baselines B0–B3. See `reports/data_audit.md` and `reports/baselines.md`.
@@ -23,6 +23,15 @@
     - Mechanism: 27 peaks Saturday and 28 peaks Sunday, and route pooling blurs the two (F-24–F-26).
   - Tests: 44 pass (9 new: hand-computed factor, non-daily trains identical to B3 on 4 folds, D2 batch, subset, single-row, shuffled-label and determinism for both H12 configs).
 
+- **Phase 3, H13: direction-preserving weekday/weekend pooling** (pre-registration + code `9950d83`, then runner, results, ledger E043–E044, report `reports/phase3_h13.md`):
+  - Isolated component `src/ady/dow_split.py`: f = C(train, weekday|weekend) × S(train, day). C is pooled over the route's daily trains; S is the train's own split, shrunk toward even. mf = 5 and the daily-service rule are reused. Non-daily trains are bit-identical to B3.
+  - **REJECT.**
+    - F4 27+28: 0.273 vs B3 0.256 (CI spans 0). B5r50 + H13 = B5r50 (0.2411).
+    - Weekday bias +0.18 → +0.12, but the weekend overshoots (Sat +0.36), because the high level is multiplied by a now-correct contrast (F-28).
+    - The own Sat/Sun split is mostly erased by mf = 5 at 2–3 trips per day (F-29).
+    - Main folds, core and CS-QB are unchanged. CS-QZ is unharmed.
+  - Tests: 53 pass (9 new H13: hand-computed formula with mirrored peaks, non-daily trains bit-identical on 4 folds, post-cutoff label poisoning, D2 batch, subset, single-row, row order, shuffled labels and determinism for both configs).
+
 ## Champion (unchanged): B3_h56
 | | F1 | F3 | F2 (all / warm) | F4 | CSR | CS_pool | mean3_warm |
 |---|---|---|---|---|---|---|---|
@@ -35,6 +44,8 @@
 | B5_route_m10_r50 (best trade-off) | 0.1239 | 0.0892 | 0.1941 / 0.0998 | 0.1531 | 0.0806 | 0.1096 | 0.1043 |
 | B3_h56 + H12 (exp 2) | 0.1238 | 0.0908 | 0.1934 / 0.0981 | 0.1571 | — | — | 0.1043 |
 | B5_route_m10_r50 + H12 (exp 2) | 0.1239 | 0.0892 | — / 0.0998 | 0.1467 | — | — | 0.1043 |
+| B3_h56 + H13 (rejected) | 0.1238 | 0.0908 | — / 0.0981 | 0.1689 | — | — | 0.1042 |
+| B5_route_m10_r50 + H13 (rejected) | 0.1238 | 0.0892 | — / 0.0997 | 0.1530 | — | — | 0.1043 |
 
 These are validation scores only. Nothing has been submitted.
 
@@ -53,19 +64,21 @@ These are validation scores only. Nothing has been submitted.
 4. **Unconfirmed before any submission:** AI-assisted coding permission (D3), competition enrolment, and the daily submission limit.
 5. Weekend-transfer holiday days (e.g. Mar 9 and May 11, 2026) aren't encoded (A8).
 
-## Next actions (ranked by expected benefit ÷ cost; each needs approval, none started)
-1. **Decide how to treat the 27/28 level (a structural assumption, F-21).** Validation can't settle it. Either keep B3 (safe on the guardrails) or consciously use B5_r50 + H12 as the **second final selection** (D4 allows two). That is a judgement call for Toghrul, not a promotion.
-2. **H13, direction-preserving weekend pooling.** Pool only the weekday-vs-weekend contrast and keep each train's own Sat/Sun split (F-26). Cheap.
-3. **H11, a 709/710 trainset-regime feature.** Cheap. It is also the source of the CS-QB losses that block B5.
+## Next actions (each needs approval, none started)
+1. **H11, a 709/710 trainset-regime feature** (already planned in the AGENTS.md roadmap). It is the source of the CS-QB losses that block every light-level variant.
+2. **27/28: a decision, not more fold-tuning.** H12 and H13 show that the day-of-week shape and the level can't be fixed separately, and F4 (4 weekends per train) can't validate either one (F-21, F-28, F-29). The available options (B3, or B5_r50 + H12 as a possible second final selection) are a judgement call for Toghrul. Any additive or level-consistent reformulation would be a new pre-registered hypothesis, not a variant of H13.
 
 Submission limits per the user: 5/day, 100 total. Nothing has been submitted.
 
 ## Resume
 ```
-cd ~/Projects/ady-datarace && uv sync && uv run pytest -q            # 44 tests
+cd ~/Projects/ady-datarace && uv sync && uv run pytest -q            # 53 tests
 uv run python scripts/run_phase2.py                                   # ~165 s, ~290 MB peak, appends 18 ledger rows
 uv run python scripts/run_phase2.py G_resid,B4_t14                    # subset (+B3_h56 ref) -> reports/phase2_extra.md
 uv run python scripts/run_phase3_exp1.py                              # ~30 s, ~125 MB, B5 level prior, appends 9 ledger rows
 uv run python scripts/run_phase3_exp2.py                              # ~30 s, ~175 MB, H12, appends 2 ledger rows
+uv run python scripts/run_phase3_h13.py                               # ~50 s, ~165 MB, H13, appends results to reports/phase3_h13.md + 2 ledger rows
 ```
 Check `free -h` first: the GBM runs use up to about 300 MB and 2 threads.
+
+Working tree note (2026-11-16): `AGENTS.md` (modified), `AGENTS.md.backup` and `prompts/` are the user's own uncommitted changes. They are deliberately left uncommitted.
