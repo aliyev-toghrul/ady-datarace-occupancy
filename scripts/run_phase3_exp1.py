@@ -40,6 +40,9 @@ CONFIGS = [  # (name, cfg)
     ("B5_route_m2_r10", H | {"prior": "route", "m_level": 2, "m_route": 10}),
     ("B5_route_eb", H | {"prior": "route", "m_level": "eb", "m_route": "eb"}),      # PRIMARY
     ("B5_route_ebl", H | {"prior": "route", "m_level": "eb", "m_route": "eb", "sigma2_local": True}),
+    # post-hoc (added after the first run): strength calibrated by a pre-cutoff backtest
+    ("B5_glob_bt", H | {"prior": "global", "m_level": "bt"}),
+    ("B5_route_bt", H | {"prior": "route", "m_level": 10, "m_route": "bt"}),
 ]
 GQ = (27, 28)
 
@@ -175,7 +178,7 @@ def main() -> None:
     for i, (name, cfg) in enumerate([c for c in CONFIGS if c[0] != REF], start=len(old) + 1):
         r = R[name]
         rows.append({"exp_id": f"E{i:03d}_{name}", "date": dt.date.today().isoformat(), "agent": "claude-code",
-                     "hypothesis_id": "H9" + ("-primary" if name == PRIMARY else ""), "git_sha": sha + ("+dirty" if dirty else ""),
+                     "hypothesis_id": "H9" + ("-primary" if name == PRIMARY else "-posthoc" if name.endswith("_bt") else ""), "git_sha": sha + ("+dirty" if dirty else ""),
                      "model": "B5", "config": json.dumps(cfg), "protocol_version": "v3", "seed": 0,
                      "peak_rss_mb": round(peak), "decision": "", "notes": ""}
                     | {k: round(v, 5) for k, v in r.items()})

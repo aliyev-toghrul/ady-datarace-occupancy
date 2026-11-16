@@ -106,7 +106,8 @@ def test_gbm_features_single_row_matches_batch(train):
 B5_CFGS = [{"prior": "route", "m_level": 10, "m_route": 10},
            {"prior": "route", "m_level": "eb", "m_route": "eb"},
            {"prior": "route", "m_level": "eb", "m_route": "eb", "sigma2_local": True},
-           {"prior": "global", "m_level": "eb"}]
+           {"prior": "global", "m_level": "eb"},
+           {"prior": "route", "m_level": 10, "m_route": "bt"}]
 
 
 @needs_data

@@ -30,6 +30,38 @@ import pandas as pd
 from ady.baselines import SEG_KEYS, _decay, _factor, _hier, _lookup, _row_cal, _trip_table
 
 TAU2_FLOOR = 1e-4  # keeps B well-defined when the moment estimate of tau2 is <= 0
+BT_GRID = (0, 1, 2, 5, 10, 20, 50, 100, 200)
+
+
+def backtest_m(t: pd.DataFrame, cutoff: str, hl: float, keep: int = 49, horizon: int = 122) -> float:
+    """Shrinkage strength calibrated on history only ("predictive" empirical Bayes).
+
+    For monthly inner cutoffs c' with c' + horizon <= cutoff, every train that ran in both windows
+    is treated as if it were young: its level is estimated from the trailing `keep` days only,
+    shrunk toward the network mean before c' with strength m, and compared with its mean level over
+    the next `horizon` days. Returns the m on BT_GRID with the lowest squared error. All rows used are
+    strictly before `cutoff`. (Trip levels reuse the as-of-cutoff day-of-week/daytype factors: an
+    inner-loop optimism, never a look past the cutoff.)
+    """
+    C = pd.Timestamp(cutoff)
+    cuts = pd.date_range(t.trip_date.min() + pd.Timedelta(days=keep), C - pd.Timedelta(days=horizon), freq="MS")
+    cases = []
+    for c in cuts:
+        before = t[t.trip_date < c]
+        w = _decay(before.trip_date, c.strftime("%Y-%m-%d"), hl)
+        glob = float((w * before.level).sum() / w.sum())
+        win = before[before.trip_date >= c - pd.Timedelta(days=keep)]
+        ww = _decay(win.trip_date, c.strftime("%Y-%m-%d"), hl)
+        own = win.assign(_w=ww, _wl=ww * win.level).groupby("train_n")[["_wl", "_w"]].sum()
+        nwin = win.groupby("train_n").size()
+        fut = t[(t.trip_date >= c) & (t.trip_date < c + pd.Timedelta(days=horizon))].groupby("train_n")["level"].agg(["mean", "size"])
+        j = own.join(fut, how="inner").join(nwin.rename("n"))
+        j = j[(j.n >= 5) & (j["size"] >= 5)]
+        cases.append(j.assign(glob=glob))
+    if not cases or not len(cases := pd.concat(cases)):
+        return 10.0
+    err = {m: float((((cases._wl + m * cases.glob) / (cases._w + m) - cases["mean"]) ** 2).sum()) for m in BT_GRID}
+    return float(min(err, key=err.get))
 
 
 def _trip_levels(hist: pd.DataFrame, mf: float, holiday: bool):
@@ -77,7 +109,11 @@ def _shrink(g: pd.DataFrame, prior: pd.Series | float, m, sigma2_local: bool = F
 def level_table(hist: pd.DataFrame, cutoff: str, cfg: dict) -> tuple[pd.DataFrame, pd.DataFrame | None, float]:
     """Per-train level table (W, n_eff, mean, prior, B, L) plus the route table, from history only."""
     t, _, _ = _trip_levels(hist, cfg.get("mf", 5), cfg.get("holiday", True))
-    t["_w"] = _decay(t.trip_date, cutoff, cfg.get("half_life", 56))
+    hl = cfg.get("half_life", 56)
+    if "bt" in (cfg.get("m_level"), cfg.get("m_route")):
+        mbt = backtest_m(t, cutoff, hl)
+        cfg = cfg | {k: mbt for k in ("m_level", "m_route") if cfg.get(k) == "bt"}
+    t["_w"] = _decay(t.trip_date, cutoff, hl)
     glob = (t._w * t.level).sum() / t._w.sum()
     local = cfg.get("sigma2_local", False)
     tr = _group_stats(t, "train_n")
@@ -87,8 +123,11 @@ def level_table(hist: pd.DataFrame, cutoff: str, cfg: dict) -> tuple[pd.DataFram
         tr_route = t.groupby("train_n").route.first()
         tr = _shrink(tr, tr_route.map(ro.L), cfg.get("m_level", 10), local)
         tr["route"] = tr_route
+        tr.attrs["cfg"] = cfg
         return tr, ro, glob
-    return _shrink(tr, glob, cfg.get("m_level", 10), local), None, glob
+    tr = _shrink(tr, glob, cfg.get("m_level", 10), local)
+    tr.attrs["cfg"] = cfg
+    return tr, None, glob
 
 
 def b5_route_prior(hist, rows, cutoff, cfg):
