@@ -1,4 +1,4 @@
-# Handoff: 2026-11-16 (Claude Code, session 3, Phase 3 H13 done)
+# Handoff: 2026-11-16 (Claude Code, session 3, Phase 3 H11 done)
 
 ## Done
 - **Phase 1** (2026-11-15): data audit, protocol v2, baselines B0–B3. See `reports/data_audit.md` and `reports/baselines.md`.
@@ -32,6 +32,17 @@
     - Main folds, core and CS-QB are unchanged. CS-QZ is unharmed.
   - Tests: 53 pass (9 new H13: hand-computed formula with mirrored peaks, non-daily trains bit-identical on 4 folds, post-cutoff label poisoning, D2 batch, subset, single-row, row order, shuffled labels and determinism for both configs).
 
+- **Phase 3, H11: 709/710 reduced-trainset regime** (pre-registration + code + tests + runner `3b71ed8`, ledger E045–E046, report `reports/phase3_h11.md`):
+  - Isolated `src/ady/regime.py`. ρ = the regime-vs-normal change in the 709/710 to 731–734 monthly level ratio, from pre-cutoff history only (≥ 2 months of each, else ρ = 1).
+    - 709/710 history levels inside Apr–Nov 2025 are divided by ρ.
+    - A predicted 709/710 row dated inside the window is multiplied by ρ. Row-local; never fires on test.
+  - **INCONCLUSIVE, strong positive lean.**
+    - mean3_warm 0.1042 → **0.1022** (best so far). F3 CI < 0; F2 warm 0.0981 → 0.0951 (CI spans 0); F1 inert by construction.
+    - 709/710 bias removed (test-like −0.104 → −0.004). The test has 39% regime weight in B3's 709/710 level.
+    - Tiny significant side effects via glob: F2 core +0.0002, F4 27/28 +0.0009.
+    - All CS scenarios identical, so H11 does **not** fix B5's CS-QB losses.
+  - Tests: 63 pass (10 new H11: ρ recovers a known synthetic factor, inert where ρ is undefined, target multiplier only on 709/710 inside the window, post-cutoff label poisoning, D2 batch, subset, single-row, row order, shuffled labels and determinism).
+
 ## Champion (unchanged): B3_h56
 | | F1 | F3 | F2 (all / warm) | F4 | CSR | CS_pool | mean3_warm |
 |---|---|---|---|---|---|---|---|
@@ -46,6 +57,8 @@
 | B5_route_m10_r50 + H12 (exp 2) | 0.1239 | 0.0892 | — / 0.0998 | 0.1467 | — | — | 0.1043 |
 | B3_h56 + H13 (rejected) | 0.1238 | 0.0908 | — / 0.0981 | 0.1689 | — | — | 0.1042 |
 | B5_route_m10_r50 + H13 (rejected) | 0.1238 | 0.0892 | — / 0.0997 | 0.1530 | — | — | 0.1043 |
+| **B3_h56 + H11 (inconclusive, lean +)** | 0.1238 | 0.0876 | — / 0.0951 | 0.1593 | 0.0807 | 0.1083 | **0.1022** |
+| B5_route_m10_r50 + H11 (diagnostic) | 0.1239 | 0.0875 | — / 0.0951 | 0.1512 | 0.0806 | 0.1096 | 0.1021 |
 
 These are validation scores only. Nothing has been submitted.
 
@@ -65,19 +78,24 @@ These are validation scores only. Nothing has been submitted.
 5. Weekend-transfer holiday days (e.g. Mar 9 and May 11, 2026) aren't encoded (A8).
 
 ## Next actions (each needs approval, none started)
-1. **H11, a 709/710 trainset-regime feature** (already planned in the AGENTS.md roadmap). It is the source of the CS-QB losses that block every light-level variant.
-2. **27/28: a decision, not more fold-tuning.** H12 and H13 show that the day-of-week shape and the level can't be fixed separately, and F4 (4 weekends per train) can't validate either one (F-21, F-28, F-29). The available options (B3, or B5_r50 + H12 as a possible second final selection) are a judgement call for Toghrul. Any additive or level-consistent reformulation would be a new pre-registered hypothesis, not a variant of H13.
+1. **Decide on H11** (Toghrul). It meets every gate except the strict 2-of-3 main-fold CI rule, which it can't structurally meet (F1 is inert, and only 9% of trips are affected), plus two tiny glob side effects. Options:
+   - (a) keep B3 as champion;
+   - (b) amend the protocol (dated v4 entry) so that a feature confined by construction to one train group is judged on that group plus a no-harm check elsewhere, then re-evaluate H11 under v4;
+   - (c) pre-register **H11b**: H11 with `glob` kept on the uncorrected scale, removing the side effect.
+2. **27/28**: still a judgement call (B3, or B5_r50 + H12 as a possible second final selection). See F-21 and F-28.
+3. **Before any submission**: the full final audit in AGENTS.md §9, then a submission-file build and validation. Nothing has been submitted.
 
-Submission limits per the user: 5/day, 100 total. Nothing has been submitted.
+Submission limits per the user: 5/day, 100 total. Platform screenshot (2026-11-16): daily 0/5, total 0/100, and the submit dialog is accessible, so enrolment looks done. Nothing has been submitted.
 
 ## Resume
 ```
-cd ~/Projects/ady-datarace && uv sync && uv run pytest -q            # 53 tests
+cd ~/Projects/ady-datarace && uv sync && uv run pytest -q            # 63 tests
 uv run python scripts/run_phase2.py                                   # ~165 s, ~290 MB peak, appends 18 ledger rows
 uv run python scripts/run_phase2.py G_resid,B4_t14                    # subset (+B3_h56 ref) -> reports/phase2_extra.md
 uv run python scripts/run_phase3_exp1.py                              # ~30 s, ~125 MB, B5 level prior, appends 9 ledger rows
 uv run python scripts/run_phase3_exp2.py                              # ~30 s, ~175 MB, H12, appends 2 ledger rows
 uv run python scripts/run_phase3_h13.py                               # ~50 s, ~165 MB, H13, appends results to reports/phase3_h13.md + 2 ledger rows
+uv run python scripts/run_phase3_h11.py                               # ~50 s, ~140 MB, H11, appends results to reports/phase3_h11.md + 2 ledger rows
 ```
 Check `free -h` first: the GBM runs use up to about 300 MB and 2 threads.
 

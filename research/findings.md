@@ -77,3 +77,16 @@ So the pattern is out on Saturday, back on Sunday. Pooling across directions wid
 **F-28. With the level biased high, the multiplicative model cannot use a correct weekday/weekend contrast.** H13 restores most of 27's contrast (Sat/weekday factor ratio 4.6 vs 2.2 under B3; raw 6.2) and halves the weekday MSE (0.037 → 0.018). But the over-estimated 27/28 level (F-20, F-21) times a large weekend multiplier overshoots the weekend (predicted about 0.71 vs actual 0.35 and 0.51). The day-of-week shape and the level are not separable improvements for 27/28: a fix to one exposes the error in the other.
 
 **F-29. With 2–3 trips per day, B3's mf = 5 erases a train's own Sat/Sun split.** Under H13, 27's Sat/Sun ratio is 1.13 (raw 1.47) and 28's is 0.89 (raw 0.71). F4's weekend error on 27/28 is mostly variance (var_resid 0.12–0.15 of a 0.18–0.25 MSE) across 4 Saturdays and 4 Sundays per train. Day-split effects on this route can't be validated with the available folds.
+
+## 2026-11-16, Phase 3 H11: 709/710 reduced-trainset regime (protocol v3, pre-registered in `3b71ed8`, E045–E046; details in `reports/phase3_h11.md`)
+
+**F-30. The 709/710 regime is a stable, estimable multiplier.** Against the 731–734 control, the monthly 709/710 level ratio is about 0.99 outside Apr–Nov 2025 and about 0.69 inside it. Estimated ρ from pre-cutoff history: 0.77 (F3), 0.72 (F2), 0.73 (F4), 0.72 (test cutoff). At the test cutoff, 39% of B3's 709/710 level weight lies in regime months, so B3 should under-predict 709/710 in the test by about 10% of level.
+
+**F-31. H11 removes the 709/710 regime bias and gives the best mean3_warm so far, but does not meet the promotion rule.**
+- Bias: F3 +0.067 → +0.008; F2 −0.063 → −0.007; test-like subset (after the window, with regime history) −0.104 → −0.004.
+- mean3_warm 0.1042 → 0.1022.
+- F3 CI < 0; F2-warm CI spans 0 (−0.0091 … +0.0033); F1 cannot change.
+- The glob side effect gives tiny significant degradations: F2 core +0.0002, F4 27/28 +0.0009.
+- Verdict: INCONCLUSIVE with a strong positive lean.
+
+**F-32. H11 cannot affect any cold-start scenario.** CS-QB/CS-QZ truncation removes either the regime or the normal reference, so ρ is undefined and every CS score is bit-identical. The idea that H11 would unblock B5's CS-QB losses is refuted by construction. Those losses come from short weekend windows, not from the regime.
