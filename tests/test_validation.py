@@ -272,3 +272,86 @@ def test_h13_row_independent_single_row_order_target_blind_deterministic(train, 
         np.testing.assert_allclose(b5_route_prior(hist, val.iloc[[i]], fold.cutoff, cfg), full[[i]])
     blind = val.assign(occupancy=np.random.default_rng(4).permutation(val.occupancy.to_numpy()))
     np.testing.assert_allclose(b5_route_prior(hist, blind, fold.cutoff, cfg), full)
+
+
+# ---- Phase 3 H11: 709/710 reduced-trainset regime ----
+H11_CFGS = [{"half_life": 56, "prior": "global", "m_level": 10, "regime": True},
+            {"half_life": 56, "prior": "route", "m_level": 10, "m_route": 50, "regime": True}]
+
+
+def _synthetic_regime_hist(reg_factor):
+    rows, i = [], 0
+    for month in pd.period_range("2024-07", "2025-12", freq="M"):
+        ctrl = 0.6 * (1 + 0.1 * (month.month % 3))          # control moves with "season"
+        reg = 0.5 * (1 + 0.1 * (month.month % 3)) * (reg_factor if pd.Period("2025-04", "M") <= month <= pd.Period("2025-11", "M") else 1)
+        for tn, occ, n in [(709, reg, 4), (731, ctrl, 12)]:
+            for k in range(n):
+                i += 1
+                rows.append({"trip_id": i, "train_n": tn, "trip_date": month.to_timestamp() + pd.Timedelta(days=k), "occupancy": occ})
+    return pd.DataFrame(rows)
+
+
+def test_h11_rho_recovers_a_known_regime_factor_and_is_one_without_reference():
+    from ady.regime import regime_ratio
+    h = _synthetic_regime_hist(0.7)
+    assert regime_ratio(h) == pytest.approx(0.7)
+    assert regime_ratio(_synthetic_regime_hist(1.0)) == pytest.approx(1.0)
+    assert regime_ratio(h[h.trip_date < "2025-04-01"]) == 1.0           # no regime months yet
+    assert regime_ratio(h[h.trip_date < "2025-05-01"]) == 1.0           # only 1 regime month (< 2)
+    assert regime_ratio(h[(h.trip_date >= "2025-04-01") & (h.trip_date < "2025-12-01")]) == 1.0  # no normal months
+
+
+@needs_data
+@pytest.mark.parametrize("cfg", H11_CFGS, ids=["B3+H11", "B5r50+H11"])
+def test_h11_is_inert_where_rho_is_undefined(train, cfg):
+    """F1 and every cold-start scenario have no regime+normal reference: predictions equal the base."""
+    from ady.regime import regime_ratio
+    from ady.route_prior import b5_route_prior
+    from ady.validation import CS_FOLDS
+    base = {k: v for k, v in cfg.items() if k != "regime"}
+    for fold in (FOLDS[0], *CS_FOLDS):
+        hist, val = split(train, fold)
+        assert regime_ratio(hist) == 1.0
+        np.testing.assert_array_equal(b5_route_prior(hist, val, fold.cutoff, cfg), b5_route_prior(hist, val, fold.cutoff, base))
+
+
+@needs_data
+@pytest.mark.parametrize("fi", [1, 2, 3], ids=["F3", "F2", "F4"])
+def test_h11_target_multiplier_only_on_709_710_inside_window_and_cutoff_safe(train, fi):
+    from ady.regime import in_regime, regime_ratio
+    from ady.route_prior import b5_route_prior
+    fold = FOLDS[fi]
+    hist, val = split(train, fold)
+    rho = regime_ratio(hist)
+    assert 0.5 < rho < 1.0
+    cfg = H11_CFGS[0]
+    full = b5_route_prior(hist, val, fold.cutoff, cfg)
+    # moving a 709/710 row's own date in/out of the window changes only that row, by exactly rho
+    m = in_regime(val.train_n, val.trip_date)
+    if m.any():
+        i = np.flatnonzero(m)[0]
+        one = b5_route_prior(hist, val.iloc[[i]], fold.cutoff, cfg)
+        np.testing.assert_allclose(one, full[[i]])
+    poisoned = train.assign(occupancy=np.where(train.trip_date >= fold.cutoff, 9.0, train.occupancy))
+    hist2, val2 = split(poisoned, fold)
+    assert regime_ratio(hist2) == rho
+    np.testing.assert_array_equal(b5_route_prior(hist2, val2, fold.cutoff, cfg), full)
+
+
+@needs_data
+@pytest.mark.parametrize("cfg", H11_CFGS, ids=["B3+H11", "B5r50+H11"])
+@pytest.mark.parametrize("fi", [2, 3], ids=["F2", "F4"])
+def test_h11_row_independent_single_row_order_target_blind_deterministic(train, cfg, fi):
+    from ady.route_prior import b5_route_prior
+    fold = FOLDS[fi]
+    hist, val = split(train, fold)
+    full = b5_route_prior(hist, val, fold.cutoff, cfg)
+    np.testing.assert_array_equal(b5_route_prior(hist, val, fold.cutoff, cfg), full)
+    np.testing.assert_allclose(b5_route_prior(hist, val.iloc[::11], fold.cutoff, cfg), full[::11])
+    perm = np.random.default_rng(5).permutation(len(val))
+    np.testing.assert_allclose(b5_route_prior(hist, val.iloc[perm], fold.cutoff, cfg), full[perm])
+    q = np.flatnonzero(val.train_n.isin([709, 710]).to_numpy())
+    for i in [0, len(val) - 1, *(q[[0, -1]] if len(q) else [])]:
+        np.testing.assert_allclose(b5_route_prior(hist, val.iloc[[i]], fold.cutoff, cfg), full[[i]])
+    blind = val.assign(occupancy=np.random.default_rng(6).permutation(val.occupancy.to_numpy()))
+    np.testing.assert_allclose(b5_route_prior(hist, blind, fold.cutoff, cfg), full)
