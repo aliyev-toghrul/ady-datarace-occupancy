@@ -83,7 +83,9 @@ These are validation scores only. Nothing has been submitted.
    - (b) amend the protocol (dated v4 entry) so that a feature confined by construction to one train group is judged on that group plus a no-harm check elsewhere, then re-evaluate H11 under v4;
    - (c) pre-register **H11b**: H11 with `glob` kept on the uncorrected scale, removing the side effect.
 2. **27/28**: still a judgement call (B3, or B5_r50 + H12 as a possible second final selection). See F-21 and F-28.
-3. **Before any submission**: the full final audit in AGENTS.md §9, then a submission-file build and validation. Nothing has been submitted.
+3. **Before any submission**: finish the final audit. Part 1 is done (`reports/final_audit.md`): metric, environment, tests, real-test D2 and dry-run format all PASS.
+   - **Finding A-1 (FAIL):** the official 2026 rest days 9 March and 11 May are missing from `calendar.py`, so two test-period long weekends are coded as normal days. Fixing it needs approval and a protocol re-run.
+   - Parts 1 and 4 of §9 wait for the final model choice. Nothing has been submitted.
 
 Submission limits per the user: 5/day, 100 total. Platform screenshot (2026-11-16): daily 0/5, total 0/100, and the submit dialog is accessible, so enrolment looks done. Nothing has been submitted.
 

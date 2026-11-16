@@ -1,0 +1,33 @@
+# Final pre-submission audit (AGENTS.md §9): part 1, decision-independent items
+
+2026-11-16, Claude Code. Read-only, except this report. No code, model or champion change. Nothing written to `data/` or to a submission file.
+
+| § | Item | Status | Evidence |
+|---|---|---|---|
+| 5 | Metric | **PASS** | `tests/test_metric.py` reproduces the organizer example √0.5 to 1e-12. Weight = 1/n_segments; negatives score as 0; no upper cap. |
+| 6 | Environment | **PASS** | `uv sync --locked` resolves 15 and checks 14 packages from `uv.lock`, with no drift. Versions: numpy 2.5.4, pandas 3.1.1, scipy 1.18.1, lightgbm 4.7.0, tabulate 0.10.0, narwhals 2.28.0, pytest 9.2.0. All carry permissive licenses (BSD/MIT; see `current_state.md`). |
+| 6 | Tests | **PASS** | `uv run pytest -q`: 63 passed. |
+| 3 | D2 on the real test set | **PASS** (B3_h56, B3_h56 + H11) | In-memory dry run with train < 2026-03-01 ≤ test. Single-row predictions equal the batch at rows 0, 1234, 4000 and 8013. |
+| — | Submission format | **PASS** (dry run, no file written) | `validate_submission` returns `[]` for both candidates (8,014 ids, finite, ≥ 0), and `['1 test ids missing']` on a deliberately broken copy. |
+| 2 | **Information cutoff: calendar** | **FAIL (1 finding)** | See below |
+| 1, 4 | Full code review of the prediction path; per-fold temporal reconstruction for the final model | **PENDING** | These depend on which final model(s) Toghrul selects (H11 decision, 27/28 decision). |
+
+## Finding A-1: two 2026 weekend-transfer rest days are missing (test period)
+- **Source.** Official 2026 production calendar, sosial.gov.az, approved by Collegium decision 3-17/3-5-31/2025 on **2025-12-11**, before the cutoff. It lists, for the five-day week, *"9, 25, 26, 27 və 30 mart, 11, 29 may … istirahət günləridir"*.
+- **Code.** `src/ady/calendar.py` `COMPENSATORY[2026]` has 03-25, 03-26, 03-27, 03-30 and 05-29, but **not 03-09 or 05-11**. `calendar_table()` gives both days `nonwork=False`, `daytype=normal`.
+- **Effect.**
+  - Sat 7 – Mon 9 March 2026 (public window) and Sat 9 – Mon 11 May 2026 (private window) are real 3-day non-working blocks, but the model treats them as an ordinary weekend plus a Monday.
+  - Every test trip on 6–10 March and 8–12 May gets the wrong `daytype`, which feeds the B3/B5 direction × daytype factor.
+- **History is probably affected the same way.** 8 March 2025 was a Saturday, so 10 March 2025 was probably a rest day. 15 June 2025 was a Sunday, so 16 June 2025 probably was too. Both are coded as workdays. They are **unverified**: check the 2024 and 2025 official calendars before encoding them.
+- **Proposed fix.** A general, official-source rule (D1-compatible), not a test-specific edit:
+  1. Add the verified transfer days (2026-03-09, 2026-05-11, plus 2024/2025 equivalents once verified) to `COMPENSATORY`.
+  2. Re-run the protocol, since the champion's inputs change.
+
+  **Needs Toghrul's approval**: it changes the champion's calendar input.
+
+## Not covered here
+- Final model choice.
+- Building the submission file.
+- Any submission.
+
+All three wait for Toghrul.
