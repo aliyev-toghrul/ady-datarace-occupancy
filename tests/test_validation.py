@@ -203,3 +203,72 @@ def test_h12_row_independent_single_row_target_blind_deterministic(train, cfg, f
         np.testing.assert_allclose(b5_route_prior(hist, val.iloc[[i]], fold.cutoff, cfg), full[[i]])
     blind = val.assign(occupancy=np.random.default_rng(2).permutation(val.occupancy.to_numpy()))
     np.testing.assert_allclose(b5_route_prior(hist, blind, fold.cutoff, cfg), full)
+
+
+# ---- Phase 3 H13: direction-preserving weekday/weekend pooling ----
+H13_CFGS = [{"half_life": 56, "prior": "global", "m_level": 10, "dow_split": True},
+            {"half_life": 56, "prior": "route", "m_level": 10, "m_route": 50, "dow_split": True}]
+
+
+def test_h13_factor_matches_hand_computation_and_keeps_own_weekend_split():
+    """Two daily trains with mirrored weekend peaks: the contrast is pooled, the Sat/Sun split is not."""
+    from ady.dow_split import split_dow_table
+    rows = []
+    for tn, (sat, sun) in [(1, (3.0, 1.0)), (2, (1.0, 3.0))]:
+        for d in range(7):
+            rows += [{"train_n": tn, "dow": d, "r": {5: sat, 6: sun}.get(d, 0.5)}] * 2
+    t = pd.DataFrame(rows)
+    g = split_dow_table(t, pd.Series({1: "R", 2: "R"}), mf=5).set_index(["train_n", "dow"])
+    c_route_we = (2 * (3 + 1 + 1 + 3) + 5) / (8 + 5)
+    c1_we = (2 * (3 + 1) + 5 * c_route_we) / (4 + 5)
+    s1_sat = (2 * (3.0 / 2.0) + 5) / (2 + 5)
+    assert g.loc[(1, 5), "C"] == pytest.approx(c1_we)
+    assert g.loc[(1, 5), "S"] == pytest.approx(s1_sat)
+    assert g.loc[(1, 5), "f"] == pytest.approx(c1_we * s1_sat)
+    assert g.loc[(1, 5), "f"] > g.loc[(1, 6), "f"] and g.loc[(2, 6), "f"] > g.loc[(2, 5), "f"]  # own peaks kept
+    c_route_wd = (20 * 0.5 + 5) / (20 + 5)
+    assert g.loc[(1, 0), "C"] == pytest.approx((10 * 0.5 + 5 * c_route_wd) / (10 + 5))
+    assert g.loc[(1, 0), "S"] == pytest.approx(1.0)
+
+
+@needs_data
+@pytest.mark.parametrize("fold", FOLDS, ids=lambda f: f.name)
+def test_h13_non_daily_trains_bit_identical_to_b3_and_cutoff_only(train, fold):
+    from ady.baselines import _factor, _trip_table
+    from ady.dow_pool import daily_trains
+    from ady.dow_split import split_dow_factor
+    hist, _ = split(train, fold)
+    assert hist.trip_date.max() < pd.Timestamp(fold.cutoff)
+    t = _trip_table(hist)
+    daily = set(daily_trains(t))
+    b3 = _factor(t, ["train_n", "dow"], "r", 5).set_index(["train_n", "dow"]).f
+    h13 = split_dow_factor(t, hist.groupby("train_n").route.first(), 5).set_index(["train_n", "dow"]).f
+    other = [k for k in b3.index if k[0] not in daily]
+    np.testing.assert_array_equal(h13.loc[other].to_numpy(), b3.loc[other].to_numpy())
+    # overwriting every label on/after the cutoff must not change any prediction (cutoff discipline)
+    from ady.route_prior import b5_route_prior
+    _, val = split(train, fold)
+    poisoned = train.assign(occupancy=np.where(train.trip_date >= fold.cutoff, 9.0, train.occupancy))
+    hist2, val2 = split(poisoned, fold)
+    for cfg in H13_CFGS:
+        np.testing.assert_array_equal(b5_route_prior(hist2, val2, fold.cutoff, cfg),
+                                      b5_route_prior(hist, val, fold.cutoff, cfg))
+
+
+@needs_data
+@pytest.mark.parametrize("cfg", H13_CFGS, ids=["B3+H13", "B5r50+H13"])
+@pytest.mark.parametrize("fi", [0, 3], ids=["F1", "F4"])
+def test_h13_row_independent_single_row_order_target_blind_deterministic(train, cfg, fi):
+    from ady.route_prior import b5_route_prior
+    fold = FOLDS[fi]
+    hist, val = split(train, fold)
+    full = b5_route_prior(hist, val, fold.cutoff, cfg)
+    np.testing.assert_array_equal(b5_route_prior(hist, val, fold.cutoff, cfg), full)
+    np.testing.assert_allclose(b5_route_prior(hist, val.iloc[::13], fold.cutoff, cfg), full[::13])
+    perm = np.random.default_rng(3).permutation(len(val))
+    np.testing.assert_allclose(b5_route_prior(hist, val.iloc[perm], fold.cutoff, cfg), full[perm])
+    gq = np.flatnonzero(val.train_n.isin([27, 28]).to_numpy())
+    for i in [0, len(val) - 1, *(gq[[0, -1]] if len(gq) else [])]:
+        np.testing.assert_allclose(b5_route_prior(hist, val.iloc[[i]], fold.cutoff, cfg), full[[i]])
+    blind = val.assign(occupancy=np.random.default_rng(4).permutation(val.occupancy.to_numpy()))
+    np.testing.assert_allclose(b5_route_prior(hist, blind, fold.cutoff, cfg), full)
