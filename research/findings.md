@@ -47,3 +47,13 @@ Each entry cites experiment IDs from `experiments/ledger.csv` (protocol v2, git 
 **F-18. Holiday days are harder.** For B3, F1 holiday days score 0.149 against 0.113 for ordinary days. No model fixes this robustly. The 11-day block in March 2026 has no historical analog.
 
 **F-19. Audit catch.** The first GBM feature `seg_frac` used a minimum over the predicted batch, which is cross-row and violates D2. It was numerically inert, because every window contains trips that start at segment 1, and all scores were identical after the fix. It is now strictly row-local, and `test_gbm_features_single_row_matches_batch` fails on the old code.
+
+## 2026-11-16, Phase 3 exp 1: route-aware level prior (protocol v3, git 4c21371, E032–E040; details in `reports/phase3_exp1.md`)
+
+**F-20. A route-aware level prior removes most of the 27/28 level bias but is not promotable.** The two-step pull train → route → network (B5) cuts the F4 bias on 27/28 from +0.134 to +0.035 … +0.093. WRMSE on 27/28 falls from 0.256 to 0.232 … 0.241. Only the mildest variant (m_level 10, m_route 50) has CI < 0 on F4. Every variant is significantly worse on F2-warm and on CS-QB-25-03 and -25-11. The core 731–734 are unchanged to within 0.001. mean3_warm never improves (best 0.1043). This is the F-13 trade-off again: a better target for the pull does not escape it.
+
+**F-21. History-calibrated shrinkage contradicts F4.** Backtesting "young" 49-day windows on pre-cutoff history selects strong reversion to the network mean (m = 20–200) at every cutoff. B5_glob_bt is worse on F4 by +0.004 to +0.020 (CI) and on CS-QZ. No route in history resembles Gəncə–Qəbələ's level of about 0.2, so how much to shrink 27/28 cannot be validated. It is a structural assumption, and F4 (1 month) is the only direct evidence.
+
+**F-22. The dominant 27/28 error is day-of-week contrast, not level.** In F4, 27/28 error is entirely trip-level. After the route prior, bias² is 0.0012 of an MSE of 0.054. Actual occupancy is 0.05–0.10 on weekdays against 0.35–0.51 at weekends, and history shows the same shape (0.10–0.15 vs 0.51–0.55). The prediction compresses it to 0.16–0.18 vs 0.28–0.32, because the per-train day-of-week factor (6 trips per day, shrunk toward 1 with mf = 5) flattens a 4–5× ratio to about 1.8×. → H12.
+
+**F-23. Reproducibility and leakage.** B5 with the network prior and m = 10 reproduces B3 bit for bit on all four folds (test). The batch, subset, single-row and scrambled-label checks pass for 5 B5 configs. A rerun of the primary was identical. The run takes about 30 s at 125 MB peak.
