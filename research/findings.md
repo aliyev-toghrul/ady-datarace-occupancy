@@ -25,3 +25,25 @@ Each entry cites experiment IDs from `experiments/ledger.csv` (protocol v2, git 
 **F-10. Gəncə–Qəbələ (27/28) is the largest risk for test.** Weekly mean occupancy since launch was 0.16, 0.21, **0.39 (Jan 26–Feb 1, which is the school winter vacation of Jan 27–31)**, 0.22, 0.22, 0.08 and 0.06. Shrinking the train level toward the global mean causes +0.13 to +0.14 bias in F4. Lighter shrinkage (m_level=2, E011) cuts F4 from 0.160 to 0.150 and the bias to about +0.05 to +0.08, at no cost on mean3_warm (0.1047 vs 0.1042, inside the noise).
 
 **F-11. Reproducibility.** Every baseline is deterministic, and a clean rerun reproduced all fold scores exactly. Peak RSS is about 113 MB, and the whole 13-config × 4-fold run takes about 7 s on the local CPU.
+
+## 2026-11-16, Phase 2 (protocol v3, git 6b43532, E014–E031; details in `reports/phase2.md`)
+
+**F-12. No challenger beats B3_h56 robustly.** It keeps the best mean3_warm (0.1042) and the best CS_pool (0.1083). Every alternative wins some folds and loses others, with significant losses on at least one main fold (paired trip bootstrap, 95% CI).
+
+**F-13. The cold-start question is really a question about the shrinkage prior.** Lighter level shrinkage (B3_h56_ml2, E016) and B4 variants are significantly better on F4 (B4_t14/t45: CI below 0), on CSR, and on 2 of 3 CS-QZ scenarios. They are significantly worse on 2 of 3 CS-QB scenarios and on F2. CS-QB has few trips and a level near the network mean, so shrinking toward the global mean helps there. Gəncə–Qəbələ is about 0.2 against a network mean of about 0.6, which is exactly where that shrinkage hurts. The evidence closest to the test situation (F4 plus CS-QZ, with about 50 trips per train) favours light shrinkage for 27/28. It's a route-specific result, not a global improvement.
+
+**F-14. The horizon-dependent level blend (B4, τ = 14/45/120) is not a general improvement.** It helps F4, the 1-month window, and hurts F1 and F2 (CI > 0). A longer τ, which trusts recent weeks for longer, steadily worsens F1. Rejected as a global rule.
+
+**F-15. The pooled month-of-year index hurts** (E022, 7 folds significantly worse). With 1–2 years per calendar month it absorbs trend, not seasonality. The GBM shows the same effect: `month` is its second most important feature, and the GBM underpredicts the core trains by −0.03 to −0.04.
+
+**F-16. Stacked LightGBM** (2 threads, deterministic, early stopping on an inner 61-day holdout; 15–38 s per config, peak 292 MB):
+- **Raw target fails cold start**: G_y is +0.09 to +0.15 worse on CS-QZ.
+- **The residual-on-B3 target** improves F3 (CI below 0) and the 709/710 regime folds. It is **worse on the core 731–734** in F1 and F2 (0.099 vs 0.091 and 0.070 vs 0.063) and on F4 and CSR.
+- Early stopping often lands on the 20-iteration floor, so the residual signal beyond B3 is weak.
+- Dropping `month` flips the fold pattern (5 better, 5 worse): unstable. Not promoted.
+
+**F-17. Calendar features help inside the GBM (H3 supported in that form).** With the calendar removed, G_resid goes F1 0.1215 → 0.1445, F1 holiday days 0.139 → 0.185, F1 ordinary days 0.114 → 0.127, and CS_pool 0.111 → 0.124. G_y and the num_leaves=31 pair show the same direction. The **multiplicative direction × daytype factor in B3/B4 stays inconclusive**: it helps F2 holiday days (0.167 vs 0.190) and hurts F1 holiday days (0.158 vs 0.146).
+
+**F-18. Holiday days are harder.** For B3, F1 holiday days score 0.149 against 0.113 for ordinary days. No model fixes this robustly. The 11-day block in March 2026 has no historical analog.
+
+**F-19. Audit catch.** The first GBM feature `seg_frac` used a minimum over the predicted batch, which is cross-row and violates D2. It was numerically inert, because every window contains trips that start at segment 1, and all scores were identical after the fix. It is now strictly row-local, and `test_gbm_features_single_row_matches_batch` fails on the old code.

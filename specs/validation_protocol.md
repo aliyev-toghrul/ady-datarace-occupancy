@@ -1,6 +1,20 @@
 # Temporal validation protocol
 
-## v2 (2026-11-15, after the first baseline run). Current
+## v3 (2026-11-16, Phase 2). Current: v2 plus cold-start scenarios and a cold-start gate
+
+Everything in v2 below still applies. Additions (`CS_FOLDS` in `src/ady/validation.py`):
+
+| Scenario | Cutoff → end | Scored | Construction | Analog to |
+|---|---|---|---|---|
+| CSR | 2024-08-01 → 2024-11-30 | 731–734 | real launch: the trains started 2024-06-14, so they have about 7 weeks of history. The route already had weekend trains 71/72 | train-level cold start |
+| CS-QZ-{25-03, 25-07, 25-11} | the F1, F3 and F2 cutoffs | 731–734 | the whole Bakı–Qazax route (every train) keeps only its last 49 days of history | 27/28 in test: daily service with about 50 trips per train |
+| CS-QB-{same} | the same cutoffs | 709/710 | Bakı–Qəbələ route truncated the same way. These are weekend trains, so only 14–34 trips | a new route with very little data |
+
+The truncation is applied to the dataset itself (`Fold.data`), so every model, including the stacked GBM's training cutoffs, sees the same scenario. `CS_pool` is the WRMSE over all six CS-* scenarios pooled.
+
+**Cold-start gate.** A challenger must also not be significantly worse (paired trip bootstrap, CI > 0) on F4 or on most CS-QZ scenarios. Reason: 27/28 are 30% of test trip weight. **Caveats:** CS-QB rewards strong shrinkage toward the network mean, because 709/710's level is close to it. 27/28 are far below the mean (about 0.2 against about 0.6). Weigh CS-QZ, which matches 27/28's data volume, above CS-QB. With a single training cutoff, CSR is not a fair test for the stacked GBM.
+
+## v2 (2026-11-15, after the first baseline run)
 
 Implemented in `src/ady/validation.py`. Change it only by adding a dated version entry here.
 
