@@ -1,5 +1,11 @@
 # Temporal validation protocol
 
+## Input note (2026-11-16): calendar v2. Not a protocol change
+Folds, metric, weights and promotion criteria are unchanged. The model input `calendar.py` was corrected to calendar **v2** (final audit A-1: official rest days, 20 January, two election days and one working-day override; see `reports/calendar_v2.md`). From this date:
+- Comparisons are valid only between runs on the **same calendar version**.
+- Ledger rows E001–E046 are calendar v1 and are reproducible with `calendar_table(version="v1")`.
+- New rows carry `"calendar": "v2"` in their config.
+
 ## v3 (2026-11-16, Phase 2). Current: v2 plus cold-start scenarios and a cold-start gate
 
 Everything in v2 below still applies. Additions (`CS_FOLDS` in `src/ady/validation.py`):

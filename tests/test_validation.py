@@ -355,3 +355,60 @@ def test_h11_row_independent_single_row_order_target_blind_deterministic(train, 
         np.testing.assert_allclose(b5_route_prior(hist, val.iloc[[i]], fold.cutoff, cfg), full[[i]])
     blind = val.assign(occupancy=np.random.default_rng(6).permutation(val.occupancy.to_numpy()))
     np.testing.assert_allclose(b5_route_prior(hist, blind, fold.cutoff, cfg), full)
+
+
+# ---- Calendar v2 (final audit A-1, official sosial.gov.az pages) ----
+V2_NEW_NONWORK = ["2024-02-07", "2024-11-11", "2025-01-03", "2025-01-20", "2025-01-29", "2025-03-10",
+                  "2025-06-16", "2025-11-10", "2025-11-11", "2026-01-20", "2026-03-09", "2026-05-11"]
+
+
+@pytest.mark.parametrize("d", V2_NEW_NONWORK)
+def test_calendar_v2_verified_rest_days_are_nonwork_and_v1_frozen(d):
+    v2, v1 = calendar_table(), calendar_table(version="v1")
+    assert v2.loc[d].nonwork
+    assert not v1.loc[d].nonwork  # v1 stays exactly the historical encoding
+
+
+def test_calendar_v2_holiday_vs_election_vs_workday_semantics():
+    c = calendar_table()
+    assert c.loc["2025-01-20"].holiday and c.loc["2024-01-20"].holiday and c.loc["2026-01-20"].holiday
+    for d in ("2024-02-07", "2025-01-29"):  # election days: non-working, not holidays
+        assert c.loc[d].nonwork and not c.loc[d].holiday
+    assert not c.loc["2024-01-07"].nonwork  # Sunday made a working day
+    assert calendar_table(version="v1").loc["2024-01-07"].nonwork
+    assert not c.loc["2024-12-23"].nonwork  # provisional placeholder only, not a rest day
+
+
+@pytest.mark.parametrize("a,b,n", [("2025-03-08", "2025-03-10", 3), ("2025-11-08", "2025-11-11", 4),
+                                   ("2026-03-07", "2026-03-09", 3), ("2026-05-09", "2026-05-11", 3),
+                                   ("2025-06-14", "2025-06-16", 3), ("2025-01-18", "2025-01-20", 3)])
+def test_calendar_v2_new_long_blocks(a, b, n):
+    c = calendar_table()
+    blk = c.loc[a:b]
+    assert blk.nonwork.all() and (blk.block_len == n).all()
+    assert blk.daytype.iloc[0] == "long_first" and blk.daytype.iloc[-1] == "long_last"
+    before, after = pd.Timestamp(a) - pd.Timedelta(days=1), pd.Timestamp(b) + pd.Timedelta(days=1)
+    assert not c.loc[before].nonwork and not c.loc[after].nonwork
+    assert c.loc[after].daytype == "post_long" and c.loc[before].daytype == "pre_long"
+
+
+def test_calendar_v2_changes_nothing_outside_the_verified_dates_and_neighbours():
+    v2, v1 = calendar_table(), calendar_table(version="v1")
+    changed = v2.index[(v2.nonwork != v1.nonwork) | (v2.holiday != v1.holiday)]
+    expected = set(pd.DatetimeIndex(V2_NEW_NONWORK + ["2024-01-07", "2024-01-20"]))  # 2024-01-20: holiday flag on a Saturday
+    assert set(changed) == expected
+
+
+@needs_data
+def test_calendar_v1_reproduces_historical_champion_score(train):
+    """Old ledger rows stay reproducible: B3_h56 on F1 with calendar v1 = ledger E008 (0.12381)."""
+    import ady.baselines as bl
+    from ady.metric import weighted_rmse
+    saved = bl._CAL
+    try:
+        bl._CAL = calendar_table(version="v1")
+        hist, val = split(train, FOLDS[0])
+        p = np.clip(bl.b3_level_profile(hist, val, FOLDS[0].cutoff, {"half_life": 56}), 0, None)
+        assert weighted_rmse(val.occupancy, p, val.n_segments) == pytest.approx(0.12381, abs=6e-6)
+    finally:
+        bl._CAL = saved
