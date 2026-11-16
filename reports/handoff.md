@@ -1,4 +1,4 @@
-# Handoff: 2026-11-16 (Claude Code, session 3, Phase 3 exp 1 done)
+# Handoff: 2026-11-16 (Claude Code, session 3, Phase 3 exp 2 done)
 
 ## Done
 - **Phase 1** (2026-11-15): data audit, protocol v2, baselines B0–B3. See `reports/data_audit.md` and `reports/baselines.md`.
@@ -15,6 +15,14 @@
   - **Diagnostic:** the dominant 27/28 error is the flattened weekend/weekday ratio (true ratio 4–5×, predicted about 1.8×), not the level (F-22). That gives the new H12.
   - Tests: 35 pass (14 new for B5: B3 equivalence on 4 folds; row, single-row and label-blind checks; determinism).
 
+- **Phase 3, exp 2: route-pooled day-of-week factor H12** (code `83b38e0`, results `1a8ff05`, ledger E041–E042, report `reports/phase3_exp2.md`):
+  - Isolated component `src/ady/dow_pool.py`. It pulls a daily-service train's day-of-week factor toward the route's pooled factor instead of toward 1. Rules fixed before the run: daily-service balance ≥ 0.5, mf = 5 as in B3. Non-daily trains are bit-identical to B3 (tested).
+  - **Not promoted.**
+    - B3 + H12: F4 on 27/28 0.256 → 0.250 (CI spans 0); CS-QZ slightly worse (CI).
+    - B5_r50 + H12: F4 on 27/28 0.256 → 0.229, CI < 0 even after Bonferroni, but it keeps B5's F2 and CS-QB losses.
+    - Mechanism: 27 peaks Saturday and 28 peaks Sunday, and route pooling blurs the two (F-24–F-26).
+  - Tests: 44 pass (9 new: hand-computed factor, non-daily trains identical to B3 on 4 folds, D2 batch, subset, single-row, shuffled-label and determinism for both H12 configs).
+
 ## Champion (unchanged): B3_h56
 | | F1 | F3 | F2 (all / warm) | F4 | CSR | CS_pool | mean3_warm |
 |---|---|---|---|---|---|---|---|
@@ -25,6 +33,8 @@
 | G_resid_l31 | 0.1209 | 0.0837 | 0.1902 / 0.1091 | 0.1702 | 0.1018 | 0.1177 | 0.1046 |
 | B5_route_eb (exp 1 primary) | 0.1240 | 0.0881 | 0.1954 / 0.1027 | 0.1492 | 0.0813 | 0.1200 | 0.1050 |
 | B5_route_m10_r50 (best trade-off) | 0.1239 | 0.0892 | 0.1941 / 0.0998 | 0.1531 | 0.0806 | 0.1096 | 0.1043 |
+| B3_h56 + H12 (exp 2) | 0.1238 | 0.0908 | 0.1934 / 0.0981 | 0.1571 | — | — | 0.1043 |
+| B5_route_m10_r50 + H12 (exp 2) | 0.1239 | 0.0892 | — / 0.0998 | 0.1467 | — | — | 0.1043 |
 
 These are validation scores only. Nothing has been submitted.
 
@@ -43,18 +53,19 @@ These are validation scores only. Nothing has been submitted.
 4. **Unconfirmed before any submission:** AI-assisted coding permission (D3), competition enrolment, and the daily submission limit.
 5. Weekend-transfer holiday days (e.g. Mar 9 and May 11, 2026) aren't encoded (A8).
 
-## Next 3 actions (ranked by expected benefit ÷ cost; need approval)
-1. **H12, a route-pooled day-of-week factor for young trains** (shrink the train's day-of-week factor toward its route's factor, not toward 1). Cheap, seconds per run. Targets the dominant 27/28 error (F-22). Judge it on F4-27/28 and CS-QZ, with the same guardrails. Re-test the B5_route_m10_r50 level prior on top of it: once the weekend contrast is right, the level trade-off may change.
-2. **H11, a 709/710 trainset-regime feature.** Cheap. It is also what makes CS-QB punish light shrinkage (F-20).
-3. **H10, an age-gated hybrid.** Needs approval (model combination).
+## Next actions (ranked by expected benefit ÷ cost; each needs approval, none started)
+1. **Decide how to treat the 27/28 level (a structural assumption, F-21).** Validation can't settle it. Either keep B3 (safe on the guardrails) or consciously use B5_r50 + H12 as the **second final selection** (D4 allows two). That is a judgement call for Toghrul, not a promotion.
+2. **H13, direction-preserving weekend pooling.** Pool only the weekday-vs-weekend contrast and keep each train's own Sat/Sun split (F-26). Cheap.
+3. **H11, a 709/710 trainset-regime feature.** Cheap. It is also the source of the CS-QB losses that block B5.
 
 Submission limits per the user: 5/day, 100 total. Nothing has been submitted.
 
 ## Resume
 ```
-cd ~/Projects/ady-datarace && uv sync && uv run pytest -q            # 35 tests
+cd ~/Projects/ady-datarace && uv sync && uv run pytest -q            # 44 tests
 uv run python scripts/run_phase2.py                                   # ~165 s, ~290 MB peak, appends 18 ledger rows
 uv run python scripts/run_phase2.py G_resid,B4_t14                    # subset (+B3_h56 ref) -> reports/phase2_extra.md
 uv run python scripts/run_phase3_exp1.py                              # ~30 s, ~125 MB, B5 level prior, appends 9 ledger rows
+uv run python scripts/run_phase3_exp2.py                              # ~30 s, ~175 MB, H12, appends 2 ledger rows
 ```
 Check `free -h` first: the GBM runs use up to about 300 MB and 2 threads.

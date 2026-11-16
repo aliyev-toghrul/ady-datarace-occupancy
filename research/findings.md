@@ -58,7 +58,7 @@ Each entry cites experiment IDs from `experiments/ledger.csv` (protocol v2, git 
 
 **F-23. Reproducibility and leakage.** B5 with the network prior and m = 10 reproduces B3 bit for bit on all four folds (test). The batch, subset, single-row and scrambled-label checks pass for 5 B5 configs. A rerun of the primary was identical. The run takes about 30 s at 125 MB peak.
 
-## 2026-11-16, Phase 3 exp 2: route-pooled day-of-week factor H12 (protocol v3, git 2d1f8b0, E041–E042; details in `reports/phase3_exp2.md`)
+## 2026-11-16, Phase 3 exp 2: route-pooled day-of-week factor H12 (protocol v3, git 83b38e0, E041–E042; details in `reports/phase3_exp2.md`)
 
 **F-24. H12 on its own is not an improvement.** B3 + H12: F4 on 27/28 goes from 0.256 to 0.250 (CI spans 0). CS-QZ-25-11 is significantly worse, and pooled CS-QZ is worse even with a Bonferroni-adjusted CI. Main folds, core trains and every 709/710 and CS-QB score are unchanged, so the daily-service rule isolates the change as intended. mean3_warm is 0.1043.
 
