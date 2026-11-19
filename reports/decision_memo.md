@@ -1,0 +1,70 @@
+# ADY DataRace: decision memo (2026-11-16, updated 2026-11-19)
+
+Read-only synthesis. The repo is at `b40862a` on `master`. The only uncommitted changes are Toghrul's own (`AGENTS.md`, `AGENTS.md.backup`, `prompts/`). Nothing has been submitted. The deadline is **2026-11-30 15:00 GMT+4**, and results are published on 2026-12-01.
+
+## 1. Verified state
+- **Champion:** B3_h56 on **calendar v2**, mean3_warm **0.1033** (ledger E047).
+- **H11b** (709/710 regime correction with the network prior left on the raw scale): mean3_warm 0.1012 (E052). **INCONCLUSIVE, exploratory, post hoc.** Non-709/710 predictions are bit-identical to B3.
+- **B5_route_m10_r50 + H12:** mean3_warm 0.1032 (E051). Not promoted.
+- **Tests:** 94 passed at `b40862a`.
+- **Submission counters:** daily 0/5 and total 0/100, from Toghrul's screenshot only. Not independently verifiable.
+- **Official page** (live check): end 30.11.2026 15:00, Weighted RMSE, 416 participants. The rules, discussions and leaderboard tabs need a login. The two-final-selection rule comes from the local copy `~/INFO_datarace.md` line 155: if no selection is made, the 2 best public-LB submissions are used.
+
+## 2. Candidates (calendar v2)
+
+| | B3_h56 | B3 + H11b | B5_r50 + H12 |
+|---|---|---|---|
+| mean3_warm | 0.1033 | 0.1012 | 0.1032 |
+| F1 / F3 / F2-warm | 0.1226 / 0.0908 / 0.0964 | 0.1226 / 0.0878 / 0.0931 | 0.1224 / 0.0892 / 0.0981 |
+| F4 / F4 27+28 | 0.1604 / 0.2562 | 0.1589 / 0.2562 | 0.1468 / 0.2284 |
+| CS-QZ / CS-QB | 0.0789 / 0.2633 | same as B3 | 0.0792 / 0.2703 |
+| CI vs B3 | — | F3 −0.0061…+0.0002; F2 −0.0092…+0.0029. Neither is entirely below 0 | F4 27+28 ✓; F2-warm ✗, CS-QB-03 ✗, CS-QB-11 ✗ |
+| Guardrail damage | — | none (only 709/710 rows change) | yes |
+| Mechanism | — | organizer-documented 709/710 regime, ρ ≈ 0.72, stable across cutoffs | 27/28 level + day-of-week pooling. Blurs the Saturday/Sunday peaks |
+| Test exposure | — | 709/710 only (~9% of trip weight). Mean prediction 0.513 → 0.553 | 27/28 (~30%) plus other trains |
+| Role | **primary** | **possible 2nd selection** (Toghrul's risk call) | not recommended |
+
+## 3. Recommendation
+- **Primary: B3_h56 (calendar v2).**
+- **Possible second: B3 + H11b.**
+  - For: a localized, documented mechanism; at the test cutoff, 39% of the 709/710 level weight is regime-depressed (F-30).
+  - Against: no fold-level significance, and it is post hoc.
+  - Hedge value: the two selections differ only on 709/710.
+- **B5_r50 + H12: no.** Its 27/28 gain rests on about 56 F4 trips and comes with significant F2/CS-QB losses.
+
+## 4. Remaining work, in order
+1. **D3: AI-assisted coding permission.** Unresolved.
+   - The rules ban "kənar kömək" (external help; INFO line 163) without defining it.
+   - The LLM rules (lines 145–146) cover only predictions and features.
+   - "orijinal model … şəxsən hazırladığı" (line 139).
+   - The discussion thread "Süni intellektdən istifadə" has no replies.
+   - Draft question (not sent): *"Is using an AI coding assistant to write/debug model code considered 'kənar kömək'? Predictions come entirely from my own local reproducible statistical model; no LLM generates predictions or features, and no data leaves my machine. Should I disclose it in the code review?"*
+2. **Model decision:** second selection H11b, or B3 only.
+3. **Final audit** (`reports/final_audit.md` against AGENTS.md §9), limited to the chosen model(s):
+   - **PASS:** metric, environment, calendar/information cutoff (v2).
+   - **Stale:**
+     - the test.csv D2/format dry run was done on calendar v1 for B3 and H11. Redo it on v2 for B3 and B3+H11b (seconds);
+     - the "63 passed" line is out of date.
+   - **PENDING:**
+     - §1 code review of the prediction path (`baselines.b3_level_profile`, `calendar`, `regime`, the `route_prior` `regime_glob` path);
+     - §4 per-fold temporal reconstruction;
+     - §6 clean-environment reproducibility.
+4. **Build the submission file:** only after the audit plus explicit authorization, validated with `validate_submission`. **Submitting and selecting finals each need separate explicit approval.**
+
+## 5. Optimization options
+1. **No further experiment (recommended).** The bottlenecks are structural: 49–64 trips of 709/710 per fold, and only 1 month of F4 for 27/28.
+2. **A fixed, untuned combination diagnostic:** near-zero expected value, because B3 and H11b differ only on 709/710. Combination weights overfit short validation sets (Hibon & Evgeniou 2005; Wang et al. 2023).
+3. **No new 27/28 hypotheses.** H12 and H13 used up F4 as evidence.
+
+## 6. Evidence
+- `reports/handoff.md`, `calendar_v2.md`, `phase3_h11.md`, `phase3_h11b.md`, `phase3_exp2.md`, `final_audit.md`
+- `research/findings.md` F-20…F-34
+- `experiments/ledger.csv` E047–E052
+- `specs/validation_protocol.md`, `specs/competition_intelligence.md` (D1–D4)
+- `~/INFO_datarace.md`
+- Official page: https://www.datarace.ai/az/competitions/f0a65239-6770-4417-822f-5933fa173288
+
+## Decisions for Toghrul
+1. Send the D3 question?
+2. Second selection: B3 + H11b, or B3 only?
+3. Authorize the final audit and the submission-file build for the chosen model(s)?
