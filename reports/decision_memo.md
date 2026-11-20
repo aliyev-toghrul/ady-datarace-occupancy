@@ -33,7 +33,7 @@ Read-only synthesis. The repo is at `b40862a` on `master`. The only uncommitted 
 - **B5_r50 + H12: no.** Its 27/28 gain rests on about 56 F4 trips and comes with significant F2/CS-QB losses.
 
 ## 4. Remaining work, in order
-1. **D3: AI-assisted coding permission.** Unresolved.
+1. **D3: AI-assisted coding permission.** RESOLVED 2026-11-20 by a user-confirmed organizer clarification (see `specs/competition_intelligence.md` D3). The notes below are kept for history.
    - The rules ban "kənar kömək" (external help; INFO line 163) without defining it.
    - The LLM rules (lines 145–146) cover only predictions and features.
    - "orijinal model … şəxsən hazırladığı" (line 139).
@@ -65,6 +65,6 @@ Read-only synthesis. The repo is at `b40862a` on `master`. The only uncommitted 
 - Official page: https://www.datarace.ai/az/competitions/f0a65239-6770-4417-822f-5933fa173288
 
 ## Decisions for Toghrul
-1. Send the D3 question?
+1. ~~Send the D3 question?~~ Resolved 2026-11-20 (user-confirmed organizer clarification).
 2. Second selection: B3 + H11b, or B3 only?
 3. Authorize the final audit and the submission-file build for the chosen model(s)?

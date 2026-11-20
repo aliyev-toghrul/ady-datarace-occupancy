@@ -86,7 +86,7 @@ Licence note (INFERRED, check each at install time): numpy, pandas and scikit-le
 **Update 2026-11-15:** organizer replies were recovered from Toghrul's screenshots. The full text is in `specs/ADY_AGENT_HANDOFF_v3.md` §2, which is authoritative for these:
 - **D1 (resolves A2), CONFIRMED.** Rules written in code are allowed as part of the model if they are general and grounded in the data. Hand edits to specific test rows, for example to improve the leaderboard, stay banned even when written in code. Blend weights must not be fitted from public-LB score deltas.
 - **D2 (resolves A4, negatively), CONFIRMED.** A test row's features may come only from its own columns, the training data, and external information published before 2026-03-01. **Nothing derived from other test rows**: no per-date train counts, no opposite-direction presence, no test-distribution encoding.
-- **D3 (A1), still UNKNOWN.** The AI-use thread has 0 replies.
+- **D3 (A1): USER-CONFIRMED ORGANIZER CLARIFICATION (2026-11-20).** Toghrul reports that the organizer told him directly, in a private conversation on 2026-11-20, that AI-assisted development is permitted provided AI involvement is not excessively conspicuous. Source: Toghrul's message, not a public or written organizer statement. Keep a screenshot of that conversation for the code review. The AI-use thread itself still has 0 public replies.
 - **D4.** Up to 2 final selections is CONFIRMED. The daily limit is still UNKNOWN.
 
 The original title-only table follows.

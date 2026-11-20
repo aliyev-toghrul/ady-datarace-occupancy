@@ -90,7 +90,7 @@ These are validation scores only. Nothing has been submitted.
 1. **Gəncə–Qəbələ (30% of test).** Level: a route prior fixes the F4 bias, but whether 27/28 revert toward the network mean can't be validated (F-21). The larger error is the weekend/weekday contrast (F-22). Its last 2 weeks of history sit at about 0.07 against about 0.2 earlier.
 2. **709/710 (9%):** 0.15–0.28 WRMSE driven by trainset-regime bias.
 3. **Holiday days** score 0.15–0.17 against about 0.11 for ordinary days. The 11-day March 2026 block has no analog.
-4. **Unconfirmed before any submission:** AI-assisted coding permission (D3), competition enrolment, and the daily submission limit.
+4. **Before any submission:** AI-assisted coding permission (D3) is now a user-confirmed organizer clarification (2026-11-20: permitted if not excessively conspicuous). Enrolment and the 5/day, 100 total limits come from Toghrul's screenshot.
 5. Weekend-transfer holiday days (e.g. Mar 9 and May 11, 2026) aren't encoded (A8).
 
 ## Next actions (each needs approval, none started)
