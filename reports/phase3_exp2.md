@@ -130,3 +130,17 @@ The remaining 27/28 weekday bias (+0.11 … +0.14, with actual 0.07) is still mo
 cd ~/Projects/ady-datarace && uv run pytest -q          # 44 tests
 uv run python scripts/run_phase3_exp2.py                # ~30 s, ~175 MB, appends 2 ledger rows (E041, E042 on first run)
 ```
+
+## Review corrections (2026-11-20, Codex review C2C-001)
+
+Appended after an independent review. The results above are unchanged and kept as originally written. Details and the diagnostics are in `reports/phase3_exp2_review.md`.
+
+1. **Isolation (P1-01).** The text above says H12 swaps the day-of-week factor and that non-pooled trains "keep B3's factor exactly". The factor *table* claim is correct and tested. But the run is a **coupled recalibration**:
+   - the holiday factor, trip levels, `glob` and every train level are re-estimated after the swap;
+   - pooling also applies to every daily-service train (4–6 per fold, including core 731–734), not only 27/28;
+   - so non-pooled predictions are not bit-identical (max |Δ| 1.7e-5).
+   - The scores are those of the full recalibrated H12 pipeline, not a factor-only effect.
+2. **Per-train diagnostics (P1-02).** 27 and 28 are now reported separately. The "direction asymmetry" explanation of the Saturday loss is **not supported per train**: Saturday bias rises for both directions. The better-supported reading is that the too-high 27/28 level (weekday bias +0.12…+0.20) is multiplied by the larger weekend factors.
+3. **CIs (P1-03).** B5+H12's significant gain over B3 on F4 27/28 is mainly B5's. The H12 increment over B5 spans 0 (v2, 97.5%: −0.040…+0.020). The CS-QB "✓" for H12 configs are 1e-6-scale artifacts of item 1.
+4. **Calendar (P1-04).** The four-way table above is calendar v1. A v2 B3+H12 score was missing; it is now recorded as **E053 (exploratory)** with the same verdict.
+5. **Verdict unchanged:** H12 is not promoted, and B3_h56 (calendar v2) stays champion.

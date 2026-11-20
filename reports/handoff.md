@@ -118,3 +118,9 @@ uv run python scripts/run_phase3_h11b.py                              # ~30 s, ~
 Check `free -h` first: the GBM runs use up to about 300 MB and 2 threads.
 
 Working tree note (2026-11-16): `AGENTS.md` (modified), `AGENTS.md.backup` and `prompts/` are the user's own uncommitted changes. They are deliberately left uncommitted.
+
+## 2026-11-20 update: H12 independent review (Codex C2C-001)
+- **D3** is now a user-confirmed organizer clarification (AI-assisted development permitted if not excessively conspicuous).
+- **Codex reviewed H12** and raised four P1 findings. All four were accepted and corrected in documentation only. No model code changed. Details: `reports/phase3_exp2.md` §Review corrections, `reports/phase3_exp2_review.md`, F-35, ledger E053 (exploratory).
+- **Champion unchanged:** B3_h56 on calendar v2.
+- **Still Toghrul's decisions:** second final selection, and the final audit / submission file.

@@ -60,11 +60,11 @@ Each entry cites experiment IDs from `experiments/ledger.csv` (protocol v2, git 
 
 ## 2026-11-16, Phase 3 exp 2: route-pooled day-of-week factor H12 (protocol v3, git 83b38e0, E041–E042; details in `reports/phase3_exp2.md`)
 
-**F-24. H12 on its own is not an improvement.** B3 + H12: F4 on 27/28 goes from 0.256 to 0.250 (CI spans 0). CS-QZ-25-11 is significantly worse, and pooled CS-QZ is worse even with a Bonferroni-adjusted CI. Main folds, core trains and every 709/710 and CS-QB score are unchanged, so the daily-service rule isolates the change as intended. mean3_warm is 0.1043.
+**F-24. H12 on its own is not an improvement.** *(Isolation claim corrected by F-35.)* B3 + H12: F4 on 27/28 goes from 0.256 to 0.250 (CI spans 0). CS-QZ-25-11 is significantly worse, and pooled CS-QZ is worse even with a Bonferroni-adjusted CI. Main folds, core trains and every 709/710 and CS-QB score are unchanged, so the daily-service rule isolates the change as intended. mean3_warm is 0.1043.
 
-**F-25. Combined with the light route prior, it gives the first significant 27/28 gain, but not a promotable model.** B5_route_m10_r50 + H12 takes F4 on 27/28 from 0.256 to 0.229 and F4 from 0.160 to 0.147. Both CIs stay below 0 after Bonferroni adjustment over 3 pre-specified challengers. It keeps all of B5's guardrail losses (F2-warm and CS-QB-25-03 and -25-11 worse). The gain needs both parts: the level must come down and the weekday/weekend contrast must widen.
+**F-25.** *(Attribution corrected by F-35.)* **Combined with the light route prior, it gives the first significant 27/28 gain, but not a promotable model.** B5_route_m10_r50 + H12 takes F4 on 27/28 from 0.256 to 0.229 and F4 from 0.160 to 0.147. Both CIs stay below 0 after Bonferroni adjustment over 3 pre-specified challengers. It keeps all of B5's guardrail losses (F2-warm and CS-QB-25-03 and -25-11 worse). The gain needs both parts: the level must come down and the weekday/weekend contrast must widen.
 
-**F-26. 27/28 have direction-specific weekend peaks.** Ratios to the monthly mean:
+**F-26. 27/28 have direction-specific weekend peaks.** *(Its use as the explanation of the F4 Saturday loss is corrected by F-35.)* Ratios to the monthly mean:
 - 27 (Gəncə→Qəbələ): Sat 2.96, Sun 2.02.
 - 28 (return): Sat 1.82, Sun 2.56.
 
@@ -110,3 +110,11 @@ So the pattern is out on Saturday, back on Sunday. Pooling across directions wid
 - **H11's F3 ✓ was partly the shifted `glob` helping the core trains in F3** (H11b − H11 F3 core: +0.0002 … +0.0004).
 - The clean 709/710 effect is a large bias removal on 49–64 trips per fold, which the protocol's per-fold CIs can't resolve.
 - Exploratory: the formula was motivated by H11's results.
+
+## 2026-11-20, H12 review corrections (Codex review C2C-001; RETROSPECTIVE; details in `reports/phase3_exp2_review.md`)
+
+**F-35. H12 was a coupled recalibration. Its gain over B5 isn't established, and its Saturday loss is level amplification, not direction averaging.**
+- **Coupling.** Swapping the day-of-week table re-estimates the holiday factor, trip levels, `glob` and all train levels (`route_prior._trip_levels`). Pooling covers all daily-service trains (including 731–734), not only 27/28. Non-pooled predictions move by ≤ 1.7e-5. F-24's "isolates the change as intended" holds for the factor table only.
+- **Attribution.** On v2, B5+H12 − B5 F4 27/28 is −0.040…+0.020 (97.5%). F-25's "the gain needs both parts" is not established; the significant part is B5's.
+- **Mechanism (descriptive; 4 weekend trips per cell).** H12's Saturday bias rises for both 27 (+0.13 → +0.27) and 28 (+0.10 → +0.25). The weekday bias (+0.12…+0.20 vs actual 0.07) shows a too-high level that larger weekend factors multiply. This is the F-28 mechanism (found in H13), now shown to explain H12's Saturday loss too.
+- **v2 B3+H12** (E053, exploratory): mean3_warm 0.1033, F4 27/28 0.2498 (CI spans 0), CS-QZ pooled worse. Not promoted.
