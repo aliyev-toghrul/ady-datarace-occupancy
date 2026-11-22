@@ -56,3 +56,26 @@ Five-day-week rest days listed officially. ✗ = not encoded as `nonwork` in `ca
 - **2024-12-23** was only a provisional placeholder. Not encoded.
 - **Implemented as calendar v2.** v1 is frozen and reproduces the historical scores; the test checks E008 F1.
 - **Re-evaluation.** Champion B3_h56 v2: mean3_warm 0.1033 (v1: 0.1042). No verdict changed.
+
+# Final audit part 2: chosen candidates (2026-11-22, Claude Code)
+
+Authorized by Toghrul on 2026-11-22 ("final audit et ... submit edərəm özüm"). Candidates follow the decision memo: **B3_h56** (primary) and **B3_h56 + H11b** (second selection, Toghrul's risk call), both on calendar v2. Build script: `scripts/make_submission.py` (commit `1e6127c`). Nothing was uploaded or submitted by an agent.
+
+| § | Item | Status | Evidence |
+|---|---|---|---|
+| 1 | Code review of the prediction path | **PASS** | B3: `baselines.b3_level_profile` (`_trip_table`, `_factor`, `_hier`, `_decay`, `_row_cal`). H11b: `route_prior.b5_route_prior` → `_trip_levels(regime=True)`, `level_table(regime_glob="raw")`, `regime.regime_ratio`/`in_regime`. Every table is computed from `hist`; `rows` are only merged on their own `train_n`/`dow`/`direction`/`daytype`/station keys. No `rows` aggregation, no labels, no randomness, no I/O besides `data/raw`. Unknown keys fall back to 1.0 / the network level, and none occur on test (0 unseen trains, 0 dates outside the calendar). The `in_regime` row multiplier never fires on test (Mar–Jun 2026 lies outside Apr–Nov 2025). |
+| 2 | Information cutoff | **PASS** | Train ends 2026-02-28, test starts 2026-03-01 (asserted in the script). The only external source is the official calendar (approved 2023-12-15, 2024-12-16, 2025-12-11; see `calendar_v2.md`). |
+| 3 | D2 on the real test set | **PASS** (both) | Shuffled order, random 50% subset, 20 single rows (first, last, 18 seeded): all bit-identical to the full batch. `occupancy` absent from test. |
+| 4 | Temporal reconstruction per fold | **PASS** | All 11 folds/scenarios: hist max < cutoff ≤ val min, no shared ids (F1, F3, F2, F4, CSR, CS-QZ ×3, CS-QB ×3). Level, day-of-week, daytype, profile and ρ are all built inside the predictor from that hist. |
+| 5 | Metric | **PASS** (part 1) | Unchanged. |
+| 6 | Reproducibility | **PASS** | Tests: `uv run pytest -q` → 94 passed. Fresh `git clone` + `uv sync --locked` + `make_submission.py` gives **byte-identical** files. SHA-256: B3_h56 `3190e8c4…a58cd`, B3_h56+H11b `8d2c0863…e16f7`. Deterministic rerun equal. Model has no seeds (closed form). |
+| 7 | Inference resources | **PASS** | CPU only, ~7 s for both models plus checks, peak RSS ~105 MB (limit 16 GB). |
+| 8 | Submission format | **PASS** | `validate_submission` = [] in memory and after CSV read-back. 8,014 ids, columns `id,occupancy`, finite, ≥ 0 (min 0.0328, max 1.0424; not capped at 1). |
+| 9 | Rules / licences | **PASS** | No manual or test-specific edits, no cross-row features, no post-cutoff data, no network or paid calls in inference. Permissive licences (part 1). AI-assisted development is permitted per the organizer clarification (D3). |
+| 10 | Code-review readiness | **PASS** | Inference path = the two functions above, plus `make_submission.py`; environment from `uv.lock`; sources cited in `calendar.py`. Toghrul should be able to explain level × day-of-week × daytype × segment profile, and ρ. |
+| 11 | Artifact hygiene | **PASS** | `data/` and `submissions/*.csv` are gitignored; tracked CSVs are only experiment ledgers; no git remote. |
+
+**Final audit: complete for both candidates.**
+
+- H11b changes only the 450 test rows of 709/710 (mean 0.514 → 0.553, ρ = 0.721). All other rows are bit-identical to B3.
+- Platform counters (0/5 daily, 0/100 total) were last seen on 2026-11-16; Toghrul should check them before uploading.

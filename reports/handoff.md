@@ -124,3 +124,8 @@ Working tree note (2026-11-16): `AGENTS.md` (modified), `AGENTS.md.backup` and `
 - **Codex reviewed H12** and raised four P1 findings. All four were accepted and corrected in documentation only. No model code changed. Details: `reports/phase3_exp2.md` §Review corrections, `reports/phase3_exp2_review.md`, F-35, ledger E053 (exploratory).
 - **Champion unchanged:** B3_h56 on calendar v2.
 - **Still Toghrul's decisions:** second final selection, and the final audit / submission file.
+
+## 2026-11-22: final audit complete, submission files built (Claude Code)
+- Toghrul authorized the final audit and the submission build. `reports/final_audit.md` part 2: all §9 items PASS for **B3_h56** and **B3_h56 + H11b** (calendar v2).
+- Files (gitignored): `submissions/ady_B3_h56_calv2.csv` (sha256 3190e8c4…) and `submissions/ady_B3_h56_H11b_calv2.csv` (8d2c0863…). Rebuild with `uv run python scripts/make_submission.py` (commit 1e6127c; byte-identical in a clean clone).
+- **Toghrul uploads and selects finals himself.** Plan: upload both, then select both as the two final solutions. Agents never upload.
