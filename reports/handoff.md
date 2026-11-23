@@ -136,8 +136,9 @@ Working tree note (2026-11-16): `AGENTS.md` (modified), `AGENTS.md.backup` and `
 - **INCONCLUSIVE.** mean3_warm 0.1017 vs B3 0.1033 (inside noise). CI < 0 only on F3. The gain overlaps H11b on 709/710, and **F1 core is significantly worse**. 27/28 and every CS scenario are bit-identical to B3. Not a final candidate.
 - **Tests: 98 pass.** No change to the champion, the submission script or the built files.
 - **Branch:** the work is on `exp/h14-blend` (commits after `3bc39b0`). To keep it: `git switch master && git merge --ff-only exp/h14-blend`. Not pushed.
+- **2026-11-23 04:20 (+04):** `exp/h14-blend` was fast-forward merged into `master` (HEAD `f81637a`), and the branch has been deleted. Not pushed.
 
 ### Next actions (Toghrul)
 1. Upload `submissions/ady_B3_h56_calv2.csv` and `submissions/ady_B3_h56_H11b_calv2.csv` yourself and note the public scores. They will probably be worse than validation: the public window holds the 11-day March block.
 2. Select the finals (planned: both). Deadline 2026-11-30 15:00 Baku.
-3. Merge or delete `exp/h14-blend`.
+3. ~~Merge or delete `exp/h14-blend`.~~ Done: fast-forward merged into master.
