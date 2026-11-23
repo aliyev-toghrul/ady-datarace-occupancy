@@ -168,3 +168,16 @@ Working tree note (2026-11-16): `AGENTS.md` (modified), `AGENTS.md.backup` and `
 ### Next actions (Toghrul)
 1. Select finals before 2026-11-30 15:00 Baku. With 0/2 selected, the platform takes the 2 best public scores, which today means B3_h56 and B3+H11b. If you want H11b out, select B3_h56 explicitly (alone, or with a second file you choose).
 2. Decide whether to merge `exp/autonomous-march` (documentation of negative results plus opt-in flags).
+
+## 2026-11-23 evening: lab sprint TASK-001/002 (Builder Claude Code + CDO, branch `exp/s-001-h17-young`)
+- **H17** (pre-registered `7e705aa`, results `e5d98cb`, CDO EVAL-001): H17a REJECT, **H17b SLOT2_CANDIDATE**. F-43, E064–E065, `reports/phase3_h17.md`.
+- **Slot-2 file:** `submissions/ady_B3_h56_H17b_calv2.csv`, sha256 `a543ebb5…88c7ed`.
+  - Built at `680663d`; all audit checks pass.
+  - Only the 1,220 rows for 27/28 differ from B3; B3's file is byte-identical.
+- **Tests:** 131 pass. New code is opt-in only (`young_ml`, `young_mf`, `young_days`), and the champion defaults are bit-identical.
+- Not pushed, not merged.
+
+### Next actions (Toghrul)
+1. Upload `submissions/ady_B3_h56_H17b_calv2.csv` yourself if you want its public score.
+2. Select the finals before 2026-11-30 15:00 Baku. Recommended: B3_h56 + B3_h56+H17b.
+3. Decide on merging `exp/s-001-h17-young`. It is based on `exp/autonomous-march`.

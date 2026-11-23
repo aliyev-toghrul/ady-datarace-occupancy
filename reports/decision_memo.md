@@ -72,3 +72,15 @@ Read-only synthesis. The repo is at `b40862a` on `master`. The only uncommitted 
 1. ~~Send the D3 question?~~ Resolved 2026-11-20 (user-confirmed organizer clarification).
 2. Second selection: B3 + H11b, or B3 only?
 3. Authorize the final audit and the submission-file build for the chosen model(s)?
+
+## 2026-11-23 evening update: H17b is the slot-2 candidate (lab sprint, EVAL-001)
+- **H17b** = B3_h56 with its own level (ml = 0) and its own dow contrast (mf = 1), only for young (≤ 120 d) daily-service trains, which at test means 27/28 only.
+  - F4 27/28: 0.2562 → 0.2131 (97.5% CI −.0705..−.0224; date-clustered −.0784..−.0200).
+  - CSR and CSQZ_pool improve. No CS-QZ scenario is significantly worse.
+  - F1/F3/F2, CS-QB, core and 709/710 are bit-identical to B3, so it can't be promoted, but as a hedge it is clean.
+- **Test exposure:** 27/28 rows only (1,220 rows, ~30% of trip weight). Weekday mean 0.159 → 0.098, weekend 0.423 → 0.419.
+- **File:** `submissions/ady_B3_h56_H17b_calv2.csv`, sha256 `a543ebb54ad5749a69eeb121d1e8028819e54b3f971b2012012ca21db188c7ed`.
+  - Built by `scripts/make_submission.py` at `680663d`. D2, format and determinism all pass, and two builds are byte-identical.
+  - B3's file is unchanged (`3190e8c4…`).
+- **Recommended finals: B3_h56 + B3_h56+H17b** (H11b discarded after the public LB). It is a different bet from slot 1 on B3's most exposed assumption, the 27/28 weekday level.
+- **Toghrul uploads and selects.** Nothing has been uploaded. Details: `reports/phase3_h17.md`, F-43, E064–E065.

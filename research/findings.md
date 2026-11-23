@@ -137,3 +137,10 @@ So the pattern is out on Saturday, back on Sunday. Pooling across directions wid
 **F-41. Half-life 56 is a local optimum.** 42 is worse on F1 warm and 70 is worse on F3 warm (both significant, about 0.0003). Consistent with F-05.
 
 **F-42. Weekend-era holiday trips should stay in the holiday factors (H16, post hoc).** Estimating the factors from the daily era only is significantly worse on F3 warm, F2 warm and F2_hol. mean3_warm 0.1043. REJECT.
+
+**F-43. Young daily trains need their own level and their own day-of-week contrast together (H17b); either one alone fails.** H17b is gated to young (≤ 120 d) daily-service trains, which at test means 27/28 only, with ml = 0 plus mf = 1.
+- **Result:** F4 27/28 0.2562 → 0.2131 (trip-bootstrap 97.5% CI −.0705..−.0224; date-clustered −.0784..−.0200).
+- **Cold start:** CSR and CSQZ_pool improve. No CS-QZ scenario is significantly worse (CS-QZ-25-03 +.0013, n.s.). F1/F3/F2/CS-QB are bit-identical.
+- **H17a (level only):** n.s. on F4 and significantly worse on CS-QZ-25-03. The lower level drags the weekends down (F-28).
+- **At test time:** 27/28 weekday 0.158 → 0.097; weekend unchanged (0.42).
+- **Status:** slot-2 candidate; promotion is impossible by construction. E064–E065, `reports/phase3_h17.md`.
