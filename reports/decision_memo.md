@@ -1,6 +1,8 @@
 # ADY DataRace: decision memo (2026-11-16, updated 2026-11-19, 2026-11-23)
 
 > **2026-11-23 update: Public LB.** B3_h56 scored **0.13905** and B3+H11b **0.14428** (lower is better). H11b is **discarded** as a final: it only changes 709/710, and the public window says the change hurts. **B3_h56 is the sole champion.** Its local F1_early (0.1380) matches the public score, so F1_early and F1_hol are the right local proxies for the public window. The second final slot is open for a challenger that passes protocol v3. See handoff §2026-11-23.
+>
+> **Sprint (same day):** H15a, H15b, H5 and half-life 42/70 were all tested under pre-registered rules (E057–E062). None passed, so no challenger exists. The second slot is effectively a choice between leaving it empty and keeping H11b as a hedge, and the public LB argues against H11b. Note that with 0/2 selected, the platform defaults to both uploaded files.
 
 Read-only synthesis. The repo is at `b40862a` on `master`. The only uncommitted changes are Toghrul's own (`AGENTS.md`, `AGENTS.md.backup`, `prompts/`). Nothing has been submitted. The deadline is **2026-11-30 15:00 GMT+4**, and results are published on 2026-12-01.
 

@@ -151,3 +151,19 @@ Working tree note (2026-11-16): `AGENTS.md` (modified), `AGENTS.md.backup` and `
 - **Calibration:** the public score matches the local analog well. B3_h56's F1_early (2025-03-01…04-15) is 0.1380, and its public score is 0.1391. The gap from mean3_warm (0.1033) is the window (early spring plus the Novruz block), not a validation failure. F1_hol is 0.1498 vs F1_norm 0.1038.
 - Correction to the H14 note above: 0.13905 is also E009's mean3, but it is B3_h56's actual public score. The external plan most likely quoted the LB after the 01:37 upload.
 - Finals are not selected (0/2). If nothing is selected, the platform uses the 2 best public scores, which today means these two files. Selecting finals is Toghrul's job.
+
+## 2026-11-23: autonomous March-gap sprint (Claude Code, branch `exp/autonomous-march`)
+- Authorised by Toghrul (goal: close the March holiday/extra-train gap without core or cold-start regression). Plan: `docs/superpowers/AUTONOMOUS_PLAN.md`. Pre-registration: `reports/phase3_h15.md` §1, commit `6915e62`, made before any candidate score.
+- **Result: no challenger passed. No submission file was built. The champion is still B3_h56.**
+  - H15a (exodus/return split of the holiday block): REJECT, n.s.
+  - H15b (pooled holiday factor for new routes): REJECT
+  - H5 (extra-train de-bias): INCONCLUSIVE, not eligible because core gets worse
+  - half-life 42/70: REJECT
+  - Ledger E057–E062, F-37…F-41.
+- **Key fact (F-37):** local F1_early (0.1381) already predicts the public score (0.1391). The public-window error sits in 709/710 and 27/28 levels, not in the holiday shape. 27/28 holiday behaviour cannot be identified from pre-cutoff data.
+- New code is opt-in only (`hol_scheme`, `hol_pool`, `extra_level` in `b3_level_profile`). The defaults are bit-identical to the champion (tested). **107 tests pass.** The runner takes 60 s and 157 MB.
+- `master` is untouched by the sprint; it only got the public-LB doc commit `222f508`. To keep the sprint record: `git switch master && git merge --ff-only exp/autonomous-march`.
+
+### Next actions (Toghrul)
+1. Select finals before 2026-11-30 15:00 Baku. With 0/2 selected, the platform takes the 2 best public scores, which today means B3_h56 and B3+H11b. If you want H11b out, select B3_h56 explicitly (alone, or with a second file you choose).
+2. Decide whether to merge `exp/autonomous-march` (documentation of negative results plus opt-in flags).

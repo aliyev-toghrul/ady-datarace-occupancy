@@ -123,3 +123,15 @@ So the pattern is out on Saturday, back on Sunday. Pooling across directions wid
 - CI < 0 only on F3-warm. The gain is concentrated on 709/710, where it overlaps with H11b. F1 core (731–734) is significantly worse (+0.0015…+0.0031).
 - The train-age gate (≥ 182 d) keeps 27/28, CSR and every CS scenario bit-identical to B3. The ungated blend loses significantly on CSR and CS-QB-03/11, confirming that the GBM's cold-start weakness persists at α = 0.5.
 - E054–E056, `reports/phase3_h14.md`. Origin: an external plan's "α = 0.4 best on F4" was unsupported. α was fixed at 0.5 with no tuning.
+
+## 2026-11-23, March-gap sprint (H15a/H15b/H5/half-life; protocol v3, calendar v2; pre-registered in `6915e62`; E057–E062; details in `reports/phase3_h15.md`)
+
+**F-37. The public LB matches local F1_early.** B3_h56 scores 0.1381 on F1_early (2025-03-01…04-15) and 0.13905 on the public LB. The jump from mean3_warm (0.103) is caused by the window: early spring, the Novruz block, and 709/710 and 27/28 errors. It is not a validation failure. The public window puts 25.7% of its trip weight on `long_mid` days. In F1, most of the holiday error is 709/710 over-prediction (+0.14…+0.28 bias), not core.
+
+**F-38. Splitting `long_mid` into exodus and return halves (H15a) shows no significant effect.** The point estimates lean favourable (F1_early 0.1381 → 0.1360), but F12_hol's CI is −0.0054…+0.0039, and the test-time effect on 731–734 is ≤ 0.002. REJECT by the letter of the rule. The direction asymmetry seen in Novruz 2025 is too thin (1–2 blocks per year) to estimate.
+
+**F-39. The network-average holiday effect does not transfer to a new route (H15b).** Pooling holiday factors so that directions without history get the network effect is significantly worse on CS_hol (+0.0014…+0.0081), CSR and F1 warm. So 27/28 keep a flat holiday factor of 1.0, and no validated alternative exists before the cutoff.
+
+**F-40. Extra trains do not visibly suppress regular trains (H5 premise).** On normal days, 731–734's dow-adjusted ratio is about 1.00 with or without an extra train. Zeroing extra-day trips in the level estimate (H5) gains on 709/710 only as a side effect, by dropping most of the Sep–Dec 2025 regime history. Core gets significantly worse on all three folds. Not eligible.
+
+**F-41. Half-life 56 is a local optimum.** 42 is worse on F1 warm and 70 is worse on F3 warm (both significant, about 0.0003). Consistent with F-05.
