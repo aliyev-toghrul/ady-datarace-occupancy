@@ -13,6 +13,7 @@ import pandas as pd
 
 from ady.calendar import calendar_table
 from ady.holiday import daytypes
+from ady.young import YOUNG_DAYS, young_daily
 
 DAILY_START = "2024-06-14"
 SEG_KEYS = [["direction"], ["direction", "from_station_id", "to_station_id"],
@@ -127,6 +128,26 @@ def b3_level_profile(hist, rows, cutoff, cfg):
     glob = t._wl.sum() / t._w.sum()
     m, ml = cfg.get("m", 10), cfg.get("m_level", 10)
     lvl = ((lv._wl + ml * glob) / (lv._w + ml)).rename("L").reset_index()
+    fd_row = fd
+    yml, ymf = cfg.get("young_ml"), cfg.get("young_mf")
+    if yml is not None or ymf is not None:  # H17: own level / own dow factor for young daily trains only
+        yg = young_daily(t, hist, cutoff, cfg.get("young_days", YOUNG_DAYS))
+        ty = t[t.train_n.isin(yg)]
+        lev = ty.level.to_numpy()
+        if ymf is not None:  # swap B3's fd for the young fd inside the level; fh and glob stay on B3's fd
+            k = ["train_n", "dow"]
+            fdy = _factor(ty, k, "r", ymf)
+            j = ty[k].merge(fd.rename(columns={"f": "f0"}), on=k, how="left").merge(
+                fdy.rename(columns={"f": "f1"}), on=k, how="left")
+            lev = lev * j.f0.to_numpy() / j.f1.to_numpy()
+            fd_row = pd.concat([fd[~fd.train_n.isin(yg)], fdy], ignore_index=True)
+        w = ty._w.to_numpy()
+        g = pd.DataFrame({"train_n": ty.train_n.to_numpy(), "_w": w, "_wl": w * lev}).groupby("train_n").sum()
+        mly = ml if yml is None else yml
+        Ly = (g._wl + mly * glob) / (g._w + mly)
+        lvl = lvl.set_index("train_n")
+        lvl.loc[Ly.index, "L"] = Ly
+        lvl = lvl.reset_index()
 
     # segment profile: occupancy / trip mean
     h = hist.merge(t[["trip_id", "tmean"]], on="trip_id")
@@ -137,7 +158,7 @@ def b3_level_profile(hist, rows, cutoff, cfg):
     if scheme != "base":
         r["daytype"] = daytypes(scheme).reindex(r.trip_date).to_numpy()
     L = r[["train_n"]].merge(lvl, on="train_n", how="left")["L"].fillna(glob).to_numpy()
-    f = _lookup(r, fd, ["train_n", "dow"])
+    f = _lookup(r, fd_row, ["train_n", "dow"])
     if cfg.get("holiday", True):
         if pool:  # unseen (direction, daytype): pooled daytype factor
             j = r[["direction", "daytype"]].merge(fh, on=["direction", "daytype"], how="left")
