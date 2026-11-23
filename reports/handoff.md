@@ -175,6 +175,9 @@ Working tree note (2026-11-16): `AGENTS.md` (modified), `AGENTS.md.backup` and `
   - Built at `680663d`; all audit checks pass.
   - Only the 1,220 rows for 27/28 differ from B3; B3's file is byte-identical.
 - **Tests:** 131 pass. New code is opt-in only (`young_ml`, `young_mf`, `young_days`), and the champion defaults are bit-identical.
+- **D-1 CLOSED.** Core late-normal bias has different signs across folds: F1 −.0168, F3 −.0013, F2 +.0137. The pattern follows the calendar month (graveyard), not a horizon drift.
+- **H18 killed on mechanism (F-44).** The late-Feb 27/28 drop is the onset of the Qəbələ spring trough, not a persistent level, so a short half-life for young trains is wrong.
+- **H19 (a Qəbələ seasonal ratio) is a credible mechanism but untestable before the deadline.** There is no prior year for 2024, the 2025 regime confounds it, and 27/28 have no seasonal history. Judgement item for Toghrul.
 - Not pushed, not merged.
 
 ### Next actions (Toghrul)

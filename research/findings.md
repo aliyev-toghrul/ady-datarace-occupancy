@@ -144,3 +144,13 @@ So the pattern is out on Saturday, back on Sunday. Pooling across directions wid
 - **H17a (level only):** n.s. on F4 and significantly worse on CS-QZ-25-03. The lower level drags the weekends down (F-28).
 - **At test time:** 27/28 weekday 0.158 → 0.097; weekend unchanged (0.42).
 - **Status:** slot-2 candidate; promotion is impossible by construction. E064–E065, `reports/phase3_h17.md`.
+
+### 2026-11-23 evening, CDO diagnostic
+
+**F-44. Qəbələ-bound demand is seasonal, and both Qəbələ routes move together.**
+- The late-February 2026 drop in 27/28 (weekly trip mean 0.22 → 0.06, capacity constant at 123) coincides with a drop in 709/710 (0.85–0.94 → 0.33–0.54). Core trains are flat.
+- 709/710 in 2024 (pre-regime): Jan .60, Feb .49, Mar .40 (trough), May .64, Jun–Aug .72–.78. 2025 has the same March trough.
+- So the late-Feb drop is the onset of a spring trough, not a persistent level. A short half-life for young trains (H18) is rejected on mechanism without a run.
+- It is consistent with H11b losing on the public (Mar–Apr) window.
+- A Qəbələ seasonal ratio (H19) can't be validated before the deadline: no prior year for 2024, the 2025 regime confound, and no 27/28 seasonal history.
+- Descriptive; CDO diagnostic 2026-11-23.
