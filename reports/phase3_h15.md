@@ -120,3 +120,63 @@ Sign convention: CI of WRMSE(candidate) − WRMSE(B3_h56), 2000 trip resamples, 
 - **H16 (`hol_daily=True`):** the `(direction, daytype)` holiday factors are estimated only from trips on or after 2024-06-14 (daily service). Before that date trains ran mainly on weekends, so holiday-block demand was concentrated differently, and the Novruz 2024 block comes from that era. Day-of-week factors, levels and profiles are unchanged. A combination with no daily-era history gets factor 1.
 - **Rule:** the holiday-local rule from §1, unchanged. One config, no tuning.
 - **Expectation:** small. F1 loses Novruz 2024 as its only Novruz analog. That could hurt F1_hol as easily as help it. Expected verdict: INCONCLUSIVE.
+
+## 5. H16 results (calendar v2)
+
+`scripts/run_phase3_h15.py` at git `b9ee73a`, 2026-11-23 13:34. Wall 11 s, peak RSS 153 MB, 4 CPUs.
+B3_h56 here equals the champion's predictions: **True**. Deterministic rerun identical: **True**. F3 bit-identical to B3 (no long blocks in F3): {'B3_h56': True, 'H16': False}.
+Sign convention: CI of WRMSE(candidate) − WRMSE(B3_h56), 2000 trip resamples, seed 0. Negative = better. ✓ = CI < 0, ✗ = CI > 0. `*_hol` = warm rows with a non-normal daytype. `CS_hol` = holiday rows pooled over CSR and CS-QZ/QB.
+
+### Scores (official WRMSE)
+
+|        |   F1_all |   F1_early |   F3_all |   F2_all |   F2_warm |   mean3_warm |   F1_hol |   F1_norm |   F2_hol |   F2_norm |   F4_all |   F4_GQ |   CSR_all |   CSQZ_pool |   CSQB_pool |   F1_core |   F3_core |   F2_core |   F1_709 |   F2_709 |
+|:-------|---------:|-----------:|---------:|---------:|----------:|-------------:|---------:|----------:|---------:|----------:|---------:|--------:|----------:|------------:|------------:|----------:|----------:|----------:|---------:|---------:|
+| B3_h56 |   0.1226 |     0.1381 |   0.0908 |   0.1926 |    0.0964 |       0.1033 |   0.1498 |    0.1038 |   0.1481 |    0.1981 |   0.1604 |  0.2562 |    0.0805 |      0.0789 |      0.2633 |    0.0906 |    0.0707 |    0.0629 |   0.2424 |   0.2484 |
+| H16    |   0.123  |     0.1366 |   0.0918 |   0.193  |    0.0982 |       0.1043 |   0.148  |    0.1059 |   0.1561 |    0.1977 |   0.1599 |  0.2561 |    0.0792 |      0.079  |      0.263  |    0.0906 |    0.0707 |    0.0628 |   0.2439 |   0.2558 |
+
+### Paired trip bootstrap (95%)
+
+|              | F1 warm          | F3 warm            | F2 warm            | F1_early         | F1_hol           | F2_hol             | F12_hol          | CS_hol             | F4                 | CSR                | CS-QZ-25-03        | CS-QZ-25-07        | CS-QZ-25-11        | CS-QB-25-03        | CS-QB-25-07        | CS-QB-25-11        | F1_core          | F3_core            | F2_core          | F1_709           | F2_709             | F4_27+28           | better/worse   |
+|:-------------|:-----------------|:-------------------|:-------------------|:-----------------|:-----------------|:-------------------|:-----------------|:-------------------|:-------------------|:-------------------|:-------------------|:-------------------|:-------------------|:-------------------|:-------------------|:-------------------|:-----------------|:-------------------|:-----------------|:-----------------|:-------------------|:-------------------|:---------------|
+| H16 − B3_h56 | -0.0028..+0.0039 | +0.0005..+0.0015 ✗ | +0.0002..+0.0033 ✗ | -0.0068..+0.0043 | -0.0091..+0.0062 | +0.0019..+0.0133 ✗ | -0.0051..+0.0068 | -0.0013..-0.0003 ✓ | -0.0009..-0.0000 ✓ | -0.0020..-0.0007 ✓ | +0.0001..+0.0001 ✗ | +0.0000..+0.0000 ✗ | +0.0001..+0.0002 ✗ | -0.0006..-0.0005 ✓ | -0.0002..-0.0002 ✓ | +0.0001..+0.0002 ✗ | -0.0006..+0.0005 | -0.0001..-0.0000 ✓ | -0.0003..+0.0000 | -0.0108..+0.0141 | +0.0013..+0.0133 ✗ | -0.0001..-0.0000 ✓ | 7/8            |
+
+### Test-period exposure: mean prediction by window × group × daytype (aggregates only; fit on all history < 2026-03-01)
+
+|                                   |   B3_h56 |   H16 |
+|:----------------------------------|---------:|------:|
+| ('priv', '27/28', 'long_first')   |    0.308 | 0.308 |
+| ('priv', '27/28', 'long_last')    |    0.324 | 0.324 |
+| ('priv', '27/28', 'long_mid')     |    0.365 | 0.364 |
+| ('priv', '27/28', 'normal')       |    0.22  | 0.22  |
+| ('priv', '27/28', 'post_long')    |    0.167 | 0.167 |
+| ('priv', '27/28', 'pre_long')     |    0.173 | 0.172 |
+| ('priv', '709/710', 'long_first') |    0.491 | 0.484 |
+| ('priv', '709/710', 'long_last')  |    0.445 | 0.442 |
+| ('priv', '709/710', 'long_mid')   |    0.511 | 0.491 |
+| ('priv', '709/710', 'normal')     |    0.515 | 0.522 |
+| ('priv', '731-734', 'long_first') |    0.557 | 0.555 |
+| ('priv', '731-734', 'long_last')  |    0.634 | 0.63  |
+| ('priv', '731-734', 'long_mid')   |    0.571 | 0.571 |
+| ('priv', '731-734', 'normal')     |    0.563 | 0.563 |
+| ('priv', '731-734', 'post_long')  |    0.574 | 0.573 |
+| ('priv', '731-734', 'pre_long')   |    0.577 | 0.579 |
+| ('pub', '27/28', 'long_first')    |    0.307 | 0.307 |
+| ('pub', '27/28', 'long_last')     |    0.157 | 0.157 |
+| ('pub', '27/28', 'long_mid')      |    0.32  | 0.32  |
+| ('pub', '27/28', 'normal')        |    0.218 | 0.218 |
+| ('pub', '27/28', 'post_long')     |    0.177 | 0.177 |
+| ('pub', '27/28', 'pre_long')      |    0.175 | 0.175 |
+| ('pub', '709/710', 'long_first')  |    0.571 | 0.559 |
+| ('pub', '709/710', 'long_last')   |    0.441 | 0.439 |
+| ('pub', '709/710', 'long_mid')    |    0.526 | 0.504 |
+| ('pub', '709/710', 'normal')      |    0.564 | 0.572 |
+| ('pub', '731-734', 'long_first')  |    0.565 | 0.563 |
+| ('pub', '731-734', 'long_last')   |    0.627 | 0.623 |
+| ('pub', '731-734', 'long_mid')    |    0.565 | 0.564 |
+| ('pub', '731-734', 'normal')      |    0.562 | 0.562 |
+| ('pub', '731-734', 'post_long')   |    0.558 | 0.557 |
+| ('pub', '731-734', 'pre_long')    |    0.575 | 0.578 |
+
+
+### H16 verdict: **REJECT**
+mean3_warm got worse (0.1033 → 0.1043). F3 warm ✗ (+0.0005..+0.0015) and F2 warm ✗ (+0.0002..+0.0033). F2_hol ✗ (+0.0019..+0.0133). F1_early's point estimate improved (0.1381 → 0.1366), but not significantly. The weekend-era holiday trips carry real information. Dropping them makes the factors noisier, which also leaks into the levels.

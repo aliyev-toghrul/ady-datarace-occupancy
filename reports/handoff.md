@@ -159,6 +159,7 @@ Working tree note (2026-11-16): `AGENTS.md` (modified), `AGENTS.md.backup` and `
   - H15b (pooled holiday factor for new routes): REJECT
   - H5 (extra-train de-bias): INCONCLUSIVE, not eligible because core gets worse
   - half-life 42/70: REJECT
+  - H16 (post hoc, daily-era holiday factors): REJECT (F-42)
   - Ledger E057–E062, F-37…F-41.
 - **Key fact (F-37):** local F1_early (0.1381) already predicts the public score (0.1391). The public-window error sits in 709/710 and 27/28 levels, not in the holiday shape. 27/28 holiday behaviour cannot be identified from pre-cutoff data.
 - New code is opt-in only (`hol_scheme`, `hol_pool`, `extra_level` in `b3_level_profile`). The defaults are bit-identical to the champion (tested). **107 tests pass.** The runner takes 60 s and 157 MB.

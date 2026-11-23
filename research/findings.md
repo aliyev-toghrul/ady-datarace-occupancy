@@ -135,3 +135,5 @@ So the pattern is out on Saturday, back on Sunday. Pooling across directions wid
 **F-40. Extra trains do not visibly suppress regular trains (H5 premise).** On normal days, 731–734's dow-adjusted ratio is about 1.00 with or without an extra train. Zeroing extra-day trips in the level estimate (H5) gains on 709/710 only as a side effect, by dropping most of the Sep–Dec 2025 regime history. Core gets significantly worse on all three folds. Not eligible.
 
 **F-41. Half-life 56 is a local optimum.** 42 is worse on F1 warm and 70 is worse on F3 warm (both significant, about 0.0003). Consistent with F-05.
+
+**F-42. Weekend-era holiday trips should stay in the holiday factors (H16, post hoc).** Estimating the factors from the daily era only is significantly worse on F3 warm, F2 warm and F2_hol. mean3_warm 0.1043. REJECT.
