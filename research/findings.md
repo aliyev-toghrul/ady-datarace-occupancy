@@ -118,3 +118,8 @@ So the pattern is out on Saturday, back on Sunday. Pooling across directions wid
 - **Attribution.** On v2, B5+H12 − B5 F4 27/28 is −0.040…+0.020 (97.5%). F-25's "the gain needs both parts" is not established; the significant part is B5's.
 - **Mechanism (descriptive; 4 weekend trips per cell).** H12's Saturday bias rises for both 27 (+0.13 → +0.27) and 28 (+0.10 → +0.25). The weekday bias (+0.12…+0.20 vs actual 0.07) shows a too-high level that larger weekend factors multiply. This is the F-28 mechanism (found in H13), now shown to explain H12's Saturday loss too.
 - **v2 B3+H12** (E053, exploratory): mean3_warm 0.1033, F4 27/28 0.2498 (CI spans 0), CS-QZ pooled worse. Not promoted.
+
+**F-36. A fixed 0.5 blend of B3 with the residual GBM (H14, age-gated to spare cold-start trains) is INCONCLUSIVE: mean3_warm 0.1033 → 0.1017, inside noise.**
+- CI < 0 only on F3-warm. The gain is concentrated on 709/710, where it overlaps with H11b. F1 core (731–734) is significantly worse (+0.0015…+0.0031).
+- The train-age gate (≥ 182 d) keeps 27/28, CSR and every CS scenario bit-identical to B3. The ungated blend loses significantly on CSR and CS-QB-03/11, confirming that the GBM's cold-start weakness persists at α = 0.5.
+- E054–E056, `reports/phase3_h14.md`. Origin: an external plan's "α = 0.4 best on F4" was unsupported. α was fixed at 0.5 with no tuning.

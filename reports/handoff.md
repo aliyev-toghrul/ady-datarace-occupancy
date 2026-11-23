@@ -129,3 +129,15 @@ Working tree note (2026-11-16): `AGENTS.md` (modified), `AGENTS.md.backup` and `
 - Toghrul authorized the final audit and the submission build. `reports/final_audit.md` part 2: all §9 items PASS for **B3_h56** and **B3_h56 + H11b** (calendar v2).
 - Files (gitignored): `submissions/ady_B3_h56_calv2.csv` (sha256 3190e8c4…) and `submissions/ady_B3_h56_H11b_calv2.csv` (8d2c0863…). Rebuild with `uv run python scripts/make_submission.py` (commit 1e6127c; byte-identical in a clean clone).
 - **Toghrul uploads and selects finals himself.** Plan: upload both, then select both as the two final solutions. Agents never upload.
+
+## 2026-11-23: H14 blend experiment (Claude Code, branch `exp/h14-blend`)
+- **Trigger:** an external "superpowers" plan (Novruz-2023 flag, `train_route_prior`, LightGBM 0.4 blend, target 0.064) was checked against the repo and **not executed**. Its numbers had no source: 0.13905 is E009's local CV, and the leaderboard top was never captured. Its one defensible idea became H14.
+- **H14** (pre-registered at `99a0dc4` before any score): B3 + 0.5·(G_resid − B3) for trains ≥ 182 days old, otherwise B3. `src/ady/blend.py`, `scripts/run_phase3_h14.py` (64 s, 338 MB), `tests/test_h14_blend.py` (4 tests), report `reports/phase3_h14.md`, ledger E054–E056, F-36.
+- **INCONCLUSIVE.** mean3_warm 0.1017 vs B3 0.1033 (inside noise). CI < 0 only on F3. The gain overlaps H11b on 709/710, and **F1 core is significantly worse**. 27/28 and every CS scenario are bit-identical to B3. Not a final candidate.
+- **Tests: 98 pass.** No change to the champion, the submission script or the built files.
+- **Branch:** the work is on `exp/h14-blend` (commits after `3bc39b0`). To keep it: `git switch master && git merge --ff-only exp/h14-blend`. Not pushed.
+
+### Next actions (Toghrul)
+1. Upload `submissions/ady_B3_h56_calv2.csv` and `submissions/ady_B3_h56_H11b_calv2.csv` yourself and note the public scores. They will probably be worse than validation: the public window holds the 11-day March block.
+2. Select the finals (planned: both). Deadline 2026-11-30 15:00 Baku.
+3. Merge or delete `exp/h14-blend`.
