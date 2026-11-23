@@ -142,3 +142,12 @@ Working tree note (2026-11-16): `AGENTS.md` (modified), `AGENTS.md.backup` and `
 1. Upload `submissions/ady_B3_h56_calv2.csv` and `submissions/ady_B3_h56_H11b_calv2.csv` yourself and note the public scores. They will probably be worse than validation: the public window holds the 11-day March block.
 2. Select the finals (planned: both). Deadline 2026-11-30 15:00 Baku.
 3. ~~Merge or delete `exp/h14-blend`.~~ Done: fast-forward merged into master.
+
+## 2026-11-23: Public LB scores (from Toghrul's platform screenshot)
+- Uploaded 2026-11-23 01:37–01:38 (platform time). Lower WRMSE is better.
+  - `ady_B3_h56_calv2.csv`: **0.13905** (champion)
+  - `ady_B3_h56_H11b_calv2.csv`: **0.14428**
+- **H11b is discarded for finals.** It changes only 709/710 (~9% of trip weight), so a +0.0052 loss on the public window says the upward 709/710 level correction is wrong for Mar–Apr 2026. **B3_h56 stays the champion.**
+- **Calibration:** the public score matches the local analog well. B3_h56's F1_early (2025-03-01…04-15) is 0.1380, and its public score is 0.1391. The gap from mean3_warm (0.1033) is the window (early spring plus the Novruz block), not a validation failure. F1_hol is 0.1498 vs F1_norm 0.1038.
+- Correction to the H14 note above: 0.13905 is also E009's mean3, but it is B3_h56's actual public score. The external plan most likely quoted the LB after the 01:37 upload.
+- Finals are not selected (0/2). If nothing is selected, the platform uses the 2 best public scores, which today means these two files. Selecting finals is Toghrul's job.
