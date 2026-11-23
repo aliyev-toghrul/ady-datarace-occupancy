@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from ady.calendar import calendar_table
+from ady.holiday import daytypes
 
 DAILY_START = "2024-06-14"
 SEG_KEYS = [["direction"], ["direction", "from_station_id", "to_station_id"],
@@ -88,6 +89,7 @@ def b2_recency_dow(hist, rows, cutoff, cfg):
     return base * _lookup(_row_cal(rows), fd, ["train_n", "dow"])
 
 
+EXTRA_TRAINS = (71, 72, 73, 74, 735, 736)  # train-only extra services (H5)
 REDUCED_709 = ("2025-04-01", "2025-11-30")  # organizer note: smaller domestic trainsets Apr-Nov 2025
 
 
@@ -98,14 +100,25 @@ def b3_level_profile(hist, rows, cutoff, cfg):
         bad = hist.train_n.isin([709, 710]) & hist.trip_date.between(*REDUCED_709)
         hist = hist[~bad]
     t = _trip_table(hist)
+    scheme, pool = cfg.get("hol_scheme", "base"), cfg.get("hol_pool", False)
+    if scheme != "base":  # H15a: finer holiday labels from the calendar only
+        t["daytype"] = daytypes(scheme).reindex(t.trip_date).to_numpy()
     fd = _factor(t, ["train_n", "dow"], "r", mf)
     t = t.merge(fd, on=["train_n", "dow"], how="left")
     t["r2"] = t.r / t.f
     if cfg.get("holiday", True):
-        fh = _factor(t, ["direction", "daytype"], "r2", mf)
+        if pool:  # H15b: direction factor shrunk toward the pooled daytype factor (not toward 1)
+            fp = _factor(t, ["daytype"], "r2", mf).rename(columns={"f": "fp"})
+            g = t.groupby(["direction", "daytype"]).r2.agg(["sum", "count"]).reset_index().merge(fp, on="daytype")
+            fh = g.assign(f=(g["sum"] + mf * g.fp) / (g["count"] + mf))[["direction", "daytype", "f"]]
+        else:
+            fh = _factor(t, ["direction", "daytype"], "r2", mf)
         t = t.drop(columns="f").merge(fh, on=["direction", "daytype"], how="left").assign(f=lambda d: d.f * d.r / d.r2)
     t["level"] = t.tmean / t.f  # tmean / (fd * fh)
     wt = _decay(t.trip_date, cutoff, hl)
+    if not cfg.get("extra_level", True):  # H5: drop regular trips on normal days with an extra service
+        xd = set(hist.trip_date[hist.train_n.isin(EXTRA_TRAINS)])
+        wt = np.where(t.trip_date.isin(xd) & (t.daytype == "normal"), 0.0, wt)
     t["_w"], t["_wl"] = wt, wt * t.level
     lv = t.groupby("train_n")[["_wl", "_w"]].sum()
     glob = t._wl.sum() / t._w.sum()
@@ -118,10 +131,17 @@ def b3_level_profile(hist, rows, cutoff, cfg):
     prof = _hier(h, rows, "prof", _decay(h.trip_date, cutoff, hl), SEG_KEYS, m, 1.0)
 
     r = _row_cal(rows)
+    if scheme != "base":
+        r["daytype"] = daytypes(scheme).reindex(r.trip_date).to_numpy()
     L = r[["train_n"]].merge(lvl, on="train_n", how="left")["L"].fillna(glob).to_numpy()
     f = _lookup(r, fd, ["train_n", "dow"])
     if cfg.get("holiday", True):
-        f = f * _lookup(r, fh, ["direction", "daytype"])
+        if pool:  # unseen (direction, daytype): pooled daytype factor
+            j = r[["direction", "daytype"]].merge(fh, on=["direction", "daytype"], how="left")
+            jp = r[["daytype"]].merge(fp, on="daytype", how="left")
+            f = f * j["f"].fillna(jp["fp"]).fillna(1.0).to_numpy()
+        else:
+            f = f * _lookup(r, fh, ["direction", "daytype"])
     return L * f * prof
 
 
