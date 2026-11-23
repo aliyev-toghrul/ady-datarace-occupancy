@@ -58,7 +58,7 @@ def hol(v):
     return (_CAL.daytype.reindex(v.trip_date).to_numpy() != "normal")
 
 
-def main() -> None:
+def main(heading: str = "## 2. Results (calendar v2)") -> None:
     df = load("train")
     sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = bool(subprocess.run(["git", "status", "--porcelain", "src", "scripts"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
@@ -117,7 +117,7 @@ def main() -> None:
     tab = pd.DataFrame(R).T
     cols = ["F1_all", "F1_early", "F3_all", "F2_all", "F2_warm", "mean3_warm", "F1_hol", "F1_norm", "F2_hol", "F2_norm",
             "F4_all", "F4_GQ", "CSR_all", "CSQZ_pool", "CSQB_pool", "F1_core", "F3_core", "F2_core", "F1_709", "F2_709"]
-    L = ["", "## 2. Results (calendar v2)", "",
+    L = ["", heading, "",
          f"`scripts/run_phase3_h15.py` at git `{sha}`{' (+uncommitted src changes)' if dirty else ''}, {dt.datetime.now():%Y-%m-%d %H:%M}. "
          f"Wall {wall:.0f} s, peak RSS {peak:.0f} MB, {os.cpu_count()} CPUs.",
          f"B3_h56 here equals the champion's predictions: **{same_champ}**. Deterministic rerun identical: **{det}**. "

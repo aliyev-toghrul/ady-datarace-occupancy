@@ -114,3 +114,9 @@ Sign convention: CI of WRMSE(candidate) − WRMSE(B3_h56), 2000 trip resamples, 
 - **27/28 holiday behaviour is unidentifiable before the cutoff.** The route has seen no long block. Borrowing the network effect (H15b) is refuted on CS. So B3 predicts a flat holiday factor of 1.0 for 27/28 (~30% of test weight), and no validated alternative exists.
 - **The public LB carries one usable signal:** raising 709/710 hurt (H11b +0.0052). Adjusting 709/710 *down* to match would be tuning to the public LB (AGENTS.md §1), so it is not done.
 - **No challenger passed. No submission file was built.** The champion remains B3_h56.
+
+## 4. H16 pre-registration (added after §3; committed before any H16 score)
+**Status: post hoc.** This was added after the H15 queue came back negative, as the one remaining mechanism-based idea. Read the verdict as exploratory evidence.
+- **H16 (`hol_daily=True`):** the `(direction, daytype)` holiday factors are estimated only from trips on or after 2024-06-14 (daily service). Before that date trains ran mainly on weekends, so holiday-block demand was concentrated differently, and the Novruz 2024 block comes from that era. Day-of-week factors, levels and profiles are unchanged. A combination with no daily-era history gets factor 1.
+- **Rule:** the holiday-local rule from §1, unchanged. One config, no tuning.
+- **Expectation:** small. F1 loses Novruz 2024 as its only Novruz analog. That could hurt F1_hol as easily as help it. Expected verdict: INCONCLUSIVE.

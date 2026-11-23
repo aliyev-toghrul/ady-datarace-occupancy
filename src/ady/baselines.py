@@ -111,9 +111,12 @@ def b3_level_profile(hist, rows, cutoff, cfg):
             fp = _factor(t, ["daytype"], "r2", mf).rename(columns={"f": "fp"})
             g = t.groupby(["direction", "daytype"]).r2.agg(["sum", "count"]).reset_index().merge(fp, on="daytype")
             fh = g.assign(f=(g["sum"] + mf * g.fp) / (g["count"] + mf))[["direction", "daytype", "f"]]
+        elif cfg.get("hol_daily"):  # H16: holiday factors from the daily-service era only
+            fh = _factor(t[t.trip_date >= DAILY_START], ["direction", "daytype"], "r2", mf)
         else:
             fh = _factor(t, ["direction", "daytype"], "r2", mf)
-        t = t.drop(columns="f").merge(fh, on=["direction", "daytype"], how="left").assign(f=lambda d: d.f * d.r / d.r2)
+        t = t.drop(columns="f").merge(fh, on=["direction", "daytype"], how="left")
+        t = t.assign(f=lambda d: d.f.fillna(1.0) * d.r / d.r2)
     t["level"] = t.tmean / t.f  # tmean / (fd * fh)
     wt = _decay(t.trip_date, cutoff, hl)
     if not cfg.get("extra_level", True):  # H5: drop regular trips on normal days with an extra service

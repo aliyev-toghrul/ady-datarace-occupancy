@@ -10,7 +10,7 @@ from ady.holiday import daytypes
 from ady.validation import FOLDS, split
 
 H = {"half_life": 56}
-FLAGS = [H | {"hol_scheme": "half"}, H | {"hol_pool": True}, H | {"extra_level": False}]
+FLAGS = [H | {"hol_scheme": "half"}, H | {"hol_pool": True}, H | {"extra_level": False}, H | {"hol_daily": True}]
 
 
 @pytest.fixture(scope="module")
