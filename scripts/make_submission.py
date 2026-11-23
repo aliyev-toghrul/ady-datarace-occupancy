@@ -35,9 +35,11 @@ from ady.submission import validate_submission  # noqa: E402
 CUTOFF = "2026-03-01"
 H = {"half_life": 56}
 H11B = H | {"prior": "global", "m_level": 10, "regime": True, "regime_glob": "raw"}
+H17B = H | {"young_ml": 0, "young_mf": 1}  # slot-2 candidate (EVAL-001): own level + dow contrast for 27/28
 CANDIDATES = {
     "B3_h56": lambda hist, rows: b3_level_profile(hist, rows, CUTOFF, H),
     "B3_h56+H11b": lambda hist, rows: b5_route_prior(hist, rows, CUTOFF, H11B),
+    "B3_h56+H17b": lambda hist, rows: b3_level_profile(hist, rows, CUTOFF, H17B),
 }
 
 
@@ -106,12 +108,18 @@ def main() -> int:
     q = ~other
     rec["709_710_rows"] = int(q.sum())
     rec["709_710_mean_pred"] = {n: round(float(P[n][q].mean()), 6) for n in P}
+    gq = test.train_n.isin((27, 28)).to_numpy()
+    rec["h17b_non_27_28_bit_identical_to_b3"] = bool(np.array_equal(P["B3_h56+H17b"][~gq], P["B3_h56"][~gq]))
+    rec["27_28_rows"] = int(gq.sum())
+    wkend = (test.trip_date.dt.day_of_week >= 5).to_numpy()
+    rec["27_28_mean_pred"] = {n: {"weekday": round(float(P[n][gq & ~wkend].mean()), 6),
+                                  "weekend": round(float(P[n][gq & wkend].mean()), 6)} for n in P}
     rec["runtime_s"] = round(time.perf_counter() - t0, 1)
     rec["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
     print(json.dumps(rec, indent=2))
     ok = (all(not m["format_errors"] and not m["readback_format_errors"] and all(v for k, v in m["d2"].items()
               if k != "single_rows_checked") for m in rec["models"].values())
-          and rec["h11b_non_709_710_bit_identical_to_b3"])
+          and rec["h11b_non_709_710_bit_identical_to_b3"] and rec["h17b_non_27_28_bit_identical_to_b3"])
     print("ALL CHECKS PASS" if ok else "CHECK FAILURE")
     return 0 if ok else 1
 
