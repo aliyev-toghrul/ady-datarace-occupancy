@@ -46,3 +46,131 @@ For each config:
 
 ### Run discipline
 One run of `scripts/run_phase3_h17.py` under `/usr/bin/time -v`. No grids and no extra configs. Abort if RSS > 1 GB, wall > 5 min, or any non-gated prediction differs from B3. Ledger rows E064 (H17a) and E065 (H17b).
+
+## 2. Results (calendar v2)
+
+`scripts/run_phase3_h17.py` at git `7e705aa`, 2026-11-23 19:18. Wall 29 s, peak RSS 197 MB, 4 CPUs.
+B3_h56 here equals the champion: **True**. Deterministic in-process rerun identical: **True**. Non-gated rows bit-identical to B3 on every fold (asserted; the run aborts otherwise): **True**.
+
+### Gate membership per fold (all gated trains; scored ∩ gated)
+
+|             | gated                | scored∩gated         |
+|:------------|:---------------------|:---------------------|
+| F1          | []                   | []                   |
+| F3          | []                   | []                   |
+| F2          | []                   | []                   |
+| F4          | [27, 28]             | [27, 28]             |
+| CSR         | [731, 732, 733, 734] | [731, 732, 733, 734] |
+| CS-QZ-25-03 | [731, 732, 733, 734] | [731, 732, 733, 734] |
+| CS-QZ-25-07 | [731, 732, 733, 734] | [731, 732, 733, 734] |
+| CS-QZ-25-11 | [731, 732, 733, 734] | [731, 732, 733, 734] |
+| CS-QB-25-03 | []                   | []                   |
+| CS-QB-25-07 | []                   | []                   |
+| CS-QB-25-11 | []                   | []                   |
+| test        | [27, 28]             | [27, 28]             |
+
+### Fold bit-identity to B3 (whole fold)
+
+|             |   H17a |   H17b |
+|:------------|-------:|-------:|
+| F1          |      1 |      1 |
+| F3          |      1 |      1 |
+| F2          |      1 |      1 |
+| F4          |      0 |      0 |
+| CSR         |      0 |      0 |
+| CS-QZ-25-03 |      0 |      0 |
+| CS-QZ-25-07 |      0 |      0 |
+| CS-QZ-25-11 |      0 |      0 |
+| CS-QB-25-03 |      1 |      1 |
+| CS-QB-25-07 |      1 |      1 |
+| CS-QB-25-11 |      1 |      1 |
+
+### Scores (official WRMSE; bias = mean(pred − actual), 1/n_segments weights)
+
+|                  |   B3_h56 |    H17a |    H17b |
+|:-----------------|---------:|--------:|--------:|
+| mean3_warm       |   0.1033 |  0.1033 |  0.1033 |
+| F1_warm          |   0.1226 |  0.1226 |  0.1226 |
+| F3_warm          |   0.0908 |  0.0908 |  0.0908 |
+| F2_warm          |   0.0964 |  0.0964 |  0.0964 |
+| F1_early         |   0.1381 |  0.1381 |  0.1381 |
+| F1_late          |   0.1117 |  0.1117 |  0.1117 |
+| F1_core          |   0.0906 |  0.0906 |  0.0906 |
+| F3_core          |   0.0707 |  0.0707 |  0.0707 |
+| F2_core          |   0.0629 |  0.0629 |  0.0629 |
+| F4_core          |   0.0598 |  0.0598 |  0.0598 |
+| F4_all           |   0.1604 |  0.1483 |  0.1389 |
+| F4_GQ            |   0.2562 |  0.2323 |  0.2131 |
+| F4_GQ_bias       |   0.134  |  0.0343 |  0.0431 |
+| F4_GQ_bias_wkday |   0.1845 |  0.1019 |  0.0694 |
+| F4_GQ_bias_sat   |   0.1125 | -0.0362 |  0.0802 |
+| F4_GQ_bias_sun   |  -0.0966 | -0.2328 | -0.1258 |
+| CSR_all          |   0.0805 |  0.0789 |  0.0789 |
+| CSR_late         |   0.0972 |  0.095  |  0.0948 |
+| CS-QZ-25-03_all  |   0.0923 |  0.0933 |  0.0936 |
+| CS-QZ-25-03_late |   0.098  |  0.0993 |  0.0998 |
+| CS-QZ-25-07_all  |   0.0689 |  0.0681 |  0.0677 |
+| CS-QZ-25-07_late |   0.0754 |  0.0763 |  0.0749 |
+| CS-QZ-25-11_all  |   0.0736 |  0.0658 |  0.069  |
+| CS-QZ-25-11_late |   0.0766 |  0.0693 |  0.0729 |
+| CSQZ_pool        |   0.0789 |  0.0768 |  0.0777 |
+| CSQB_pool        |   0.2633 |  0.2633 |  0.2633 |
+| F1_709           |   0.2424 |  0.2424 |  0.2424 |
+| F2_709           |   0.2484 |  0.2484 |  0.2484 |
+| F4_709           |   0.2369 |  0.2369 |  0.2369 |
+
+### Paired trip bootstrap, 97.5% CI of WRMSE(candidate) − WRMSE(ref), 2000 resamples, seed 0 (✓ CI < 0, ✗ CI > 0)
+
+|                  | H17a − B3_h56      | H17b − B3_h56      | H17b − H17a      |
+|:-----------------|:-------------------|:-------------------|:-----------------|
+| F1_warm          | +0.0000..+0.0000   | +0.0000..+0.0000   | nan              |
+| F3_warm          | +0.0000..+0.0000   | +0.0000..+0.0000   | nan              |
+| F2_warm          | +0.0000..+0.0000   | +0.0000..+0.0000   | nan              |
+| F4_all           | -0.0361..+0.0077   | -0.0344..-0.0108 ✓ | nan              |
+| F4_GQ            | -0.0756..+0.0141   | -0.0705..-0.0224 ✓ | -0.0438..+0.0139 |
+| CSR_all          | -0.0018..-0.0013 ✓ | -0.0020..-0.0011 ✓ | nan              |
+| CSR_late         | -0.0025..-0.0020 ✓ | -0.0029..-0.0019 ✓ | nan              |
+| CS-QZ-25-03_all  | +0.0002..+0.0018 ✗ | -0.0003..+0.0030   | nan              |
+| CS-QZ-25-03_late | +0.0005..+0.0021 ✗ | -0.0001..+0.0037   | nan              |
+| CS-QZ-25-07_all  | -0.0014..-0.0001 ✓ | -0.0020..-0.0004 ✓ | nan              |
+| CS-QZ-25-07_late | +0.0001..+0.0015 ✗ | -0.0015..+0.0005   | nan              |
+| CS-QZ-25-11_all  | -0.0096..-0.0059 ✓ | -0.0073..-0.0023 ✓ | nan              |
+| CS-QZ-25-11_late | -0.0096..-0.0045 ✓ | -0.0070..-0.0007 ✓ | nan              |
+| CSQZ_pool        | -0.0027..-0.0015 ✓ | -0.0022..-0.0003 ✓ | nan              |
+| CSQB_pool        | +0.0000..+0.0000   | +0.0000..+0.0000   | nan              |
+| F1_core          | +0.0000..+0.0000   | +0.0000..+0.0000   | nan              |
+| F3_core          | +0.0000..+0.0000   | +0.0000..+0.0000   | nan              |
+| F2_core          | +0.0000..+0.0000   | +0.0000..+0.0000   | nan              |
+| F4_core          | +0.0000..+0.0000   | +0.0000..+0.0000   | nan              |
+| F1_709           | +0.0000..+0.0000   | +0.0000..+0.0000   | nan              |
+| F2_709           | +0.0000..+0.0000   | +0.0000..+0.0000   | nan              |
+| F4_709           | +0.0000..+0.0000   | +0.0000..+0.0000   | nan              |
+
+### Test exposure (no labels; fit on all history < 2026-03-01): 27/28 mean prediction
+
+|                     |   B3_h56 |   H17a |   H17b |
+|:--------------------|---------:|-------:|-------:|
+| ('priv', 'weekday') |   0.1579 | 0.1155 | 0.097  |
+| ('priv', 'weekend') |   0.4199 | 0.3072 | 0.4156 |
+| ('pub', 'weekday')  |   0.1604 | 0.1174 | 0.0988 |
+| ('pub', 'weekend')  |   0.4281 | 0.3132 | 0.4246 |
+
+|                           |      H17a |      H17b |
+|:--------------------------|----------:|----------:|
+| rms_diff_vs_B3            | 0.0396686 | 0.0292785 |
+| pearson_vs_B3             | 0.996422  | 0.998276  |
+| trip_weight_share_changed | 0.302354  | 0.302354  |
+| non_27_28_identical       | 1         | 1         |
+
+
+## 3. Builder's application of the pre-registered rule (the verdict belongs to the CDO's EVAL)
+
+| condition | H17a | H17b |
+|---|---|---|
+| 1. F4_GQ 97.5% CI entirely below 0 | **no** (−0.0756..+0.0141) | yes (−0.0705..−0.0224) |
+| 2. no CS-QZ-*/CSQZ_pool/CSR_all CI entirely above 0 | **no**: CS-QZ-25-03_all +0.0002..+0.0018 ✗ | yes (CS-QZ-25-03_all −0.0003..+0.0030 is n.s.) |
+| 3. F1/F3/F2 and CS-QB bit-identical; tests and D2 pass | yes | yes |
+| 4. clean rerun reproduces | in-process rerun identical; the CDO's clean rerun is pending | same |
+| **rule outcome** | **REJECT** (mechanism; both clauses) | **SLOT2_CANDIDATE, pending the clean rerun (4)** |
+
+The H17b-vs-H17a selection clause doesn't apply because only H17b qualifies. The paired H17b − H17a F4_GQ CI, −0.0438..+0.0139, is reported for completeness.
