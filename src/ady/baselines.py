@@ -166,6 +166,8 @@ def b3_level_profile(hist, rows, cutoff, cfg):
             f = f * j["f"].fillna(jp["fp"]).fillna(1.0).to_numpy()
         else:
             f = f * _lookup(r, fh, ["direction", "daytype"])
+    if cfg.get("return_parts"):  # row-local trip level and segment profile; level * prof == prediction
+        return L * f, prof
     return L * f * prof
 
 
