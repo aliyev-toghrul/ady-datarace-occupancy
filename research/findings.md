@@ -154,3 +154,21 @@ So the pattern is out on Saturday, back on Sunday. Pooling across directions wid
 - It is consistent with H11b losing on the public (Mar–Apr) window.
 - A Qəbələ seasonal ratio (H19) can't be validated before the deadline: no prior year for 2024, the 2025 regime confound, and no 27/28 seasonal history.
 - Descriptive; CDO diagnostic 2026-11-23.
+
+## 2026-11-26 Sprint v4 (overnight)
+
+Branch `exp/v4-gbdt`; calendar v2; details in `reports/v4_t004.md`, `reports/v4_t005.md`.
+
+**F-45.** GBDT v2 level residual over B3+H17b (rich segment/calendar/momentum features, age-gated ≥ 120 d), both L2 and xentropy-logit: mean3_warm 0.1060 / 0.1100 vs 0.1033. F3_warm significantly better, F1_warm and F2_warm significantly worse. The residual level signal doesn't transfer across folds (inner early stopping finds 1–9 iterations on F1). Peak under-prediction isn't fixed (F2 peak bias −.089 → −.118). REJECT (E066, E067).
+
+**F-46.** A learned segment-profile model (trip level fixed at B3+H17b, core-only, LightGBM residual on profile or Ridge, no time-identifier features): mean3_warm 0.1027 / 0.1029 vs 0.1033. F1/F3 core significantly better, F2 core significantly worse (P5a +.0017..+.0048, P5b +.0096..+.0116). The un-normalised profile leaks a +1…+10% level shift. REJECT (E068, E069).
+
+Builder note on F-46: the test ratio prediction/H17b on core ranges 0.99-1.04 (P5a, per train x nonwork; some cells below 1) and 1.06-1.10 (P5b).
+
+**F-47 (pattern, not a test).** Three learned-correction families now share one signature: **they help on F1/F3 (2025) and hurt on F2 (Nov 2025–Feb 2026), the fold closest to test.** B3's local, decayed estimates adapt to the newest regime, while stacked-window learners average over older regimes. Any future learner needs a mechanism for regime recency *before* it can be credible. I have no ex-ante hypothesis for that tonight that doesn't come from these scores.
+
+Builder correction to F-47: the "help on F1/F3, hurt on F2" signature holds for F-46 only in this form. In F-45, F1_warm was also significantly WORSE (only F3 improved). F-16 recorded an F3 improvement with worse core on F1, F2 and F4, plus CSR. The common part across the three is: an F3 gain and F2 core damage.
+
+**F-48 (Phase 0 facts; B3_h56+H17b, calendar v2).**
+- (a) The saturation premise is false: rows with pred > 0.90 are 2.7% of F1 rows and 1.1% of its SE, 0% in F3/F4, 0.1% in F2. Peaks are under-predicted: rows with y > 0.85 have bias -0.037 (F1), -0.042 (F3), -0.089 (F2), -0.143 (F4) and carry 6% / 10% / 16% / 49% of SE.
+- (b) In-fold ORACLE bias removal by train x month x weekend plus segment (cheating bounds, not models) gives F1 .0819, F3 .0565, F2 .1020, F4 .1268 against base .1226 / .0908 / .1926 / .1389. CDO reading: an honest 0.060 public score isn't reachable with the B3 family on our analogs.

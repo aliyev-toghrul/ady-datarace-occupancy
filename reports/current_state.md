@@ -7,3 +7,9 @@ Declared dependencies (all permit commercial use): numpy (BSD), pandas (BSD), sc
 2026-11-20: H12 independently reviewed by Codex. Four documentation corrections were made (F-35, E053 exploratory). No verdict or champion changed.
 
 2026-11-23: H14 (fixed 0.5 B3 + residual-GBM blend, age-gated) INCONCLUSIVE, mean3_warm 0.1017 (E055, F-36). Champion and finals plan unchanged: upload B3_h56 and B3_h56+H11b. No new dependency.
+
+## 2026-11-26 Sprint v4: libraries used
+
+lightgbm 4.7.0 (MIT), scikit-learn 1.9.1 (BSD-3-Clause), numpy 2.5.4 (BSD-3-Clause and bundled permissive licences), pandas 3.1.1 (BSD-3-Clause). xgboost-cpu 3.4.1 (Apache-2.0) is installed but was not used. T004/T005 are REJECT; the champion is unchanged (see handoff).
+
+Open reproducibility gap: `src/ady/profile_v2.py` imports scikit-learn, but the `pyproject.toml` / `uv.lock` change that adds it (with xgboost-cpu) was already uncommitted before this sprint and is still uncommitted. A clean checkout of `exp/v4-gbdt` does not declare scikit-learn. Commit those two files before merging.

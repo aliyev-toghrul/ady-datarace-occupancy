@@ -184,3 +184,12 @@ Working tree note (2026-11-16): `AGENTS.md` (modified), `AGENTS.md.backup` and `
 1. Upload `submissions/ady_B3_h56_H17b_calv2.csv` yourself if you want its public score.
 2. Select the finals before 2026-11-30 15:00 Baku. Recommended: B3_h56 + B3_h56+H17b.
 3. Decide on merging `exp/s-001-h17-young`. It is based on `exp/autonomous-march`.
+
+## 2026-11-26 Sprint v4 (Builder Claude Code + CDO, branch `exp/v4-gbdt`)
+
+- T004 REJECT (F-45, E066-E067): GBDT v2 level residual, mean3_warm 0.1060 / 0.1100 vs 0.1033.
+- T005 REJECT (F-46, E068-E069): profile-only model, mean3_warm 0.1027 / 0.1029 vs 0.1033; F2 core significantly worse; level not held fixed in effect.
+- Regime-recency pattern (F-47, a pattern, not a test): learned corrections gain on F3 and damage F2 core; see the Builder correction there about F1.
+- Champion unchanged: B3_h56 + H17b, with B3_h56 as the hedge. No new CSV was built.
+
+Open caveat (REPORT-004, item 6): `gbm.StackedGBM`'s window cache key omits the window end date, so a cache shared across folds (as in `scripts/run_phase2.py`) can give later folds windows truncated by an earlier cutoff. Not leakage. Old G_* ledger rows may be affected; not re-measured, `gbm.py` not edited.
