@@ -79,7 +79,10 @@ def run_all(df, test):
 def peak_bias(v, p, warm):
     tm = v.groupby("trip_id").occupancy.transform("mean").to_numpy()
     m = warm & (tm > 0.85)
-    return float(np.average(p[m] - v.occupancy.to_numpy()[m], weights=1 / v.n_segments.to_numpy()[m]))
+    n_trips = int(v.trip_id[m].nunique())
+    if not n_trips:  # F3 has no warm peak trip
+        return float("nan"), 0
+    return float(np.average(p[m] - v.occupancy.to_numpy()[m], weights=1 / v.n_segments.to_numpy()[m])), n_trips
 
 
 def main():
@@ -100,10 +103,16 @@ def main():
     base_cfg = lambda cfg: {f.name: np.clip(b3_level_profile(Hh[f.name], V[f.name], f.cutoff, cfg), 0, None)
                             for f in p2.ALL_FOLDS} | {"test": np.clip(b3_level_profile(df, test, TEST_CUT, cfg), 0, None)}
     P = {"B3_h56": base_cfg({"half_life": 56}), "H17b": base_cfg(H17B)}
-    new, FIT, WALL = run_all(df, test)  # all configs finish before anything is scored
+    dry = "--dry" in sys.argv  # scoring-code check: H17b stands in for every config; nothing is written
+    if dry:
+        new, FIT, WALL = {n: P["H17b"] for n in CONFIGS}, {}, dict.fromkeys(FAMILIES, 0.0)
+    else:
+        new, FIT, WALL = run_all(df, test)  # all configs finish before anything is scored
     P |= new
     tick("refit")
-    again = run_all(df, test)[0]
+    again = new if dry else run_all(df, test)[0]
+    if not dry:  # keep predictions on disk (gitignored logs/) so a later reporting bug needs no refit
+        np.savez(ROOT / "logs" / "v5_t007_preds.npz", **{f"{n}|{k}": a for n in CONFIGS for k, a in P[n].items()})
     tick("scoring")
     diff = {n: float(max(np.max(np.abs(again[n][k] - P[n][k])) for k in V)) for n in CONFIGS}
     for n in CONFIGS:
@@ -121,7 +130,7 @@ def main():
             if f.name == "F2":
                 r["F2_warm_late"] = weighted_rmse(v.occupancy[warm & late], p[warm & late], v.n_segments[warm & late])
             if f.name in WARM:
-                r[f"{f.name}_peak_bias"] = peak_bias(v, p, warm)
+                r[f"{f.name}_peak_bias"], r[f"{f.name}_peak_trips"] = peak_bias(v, p, warm)
         for k in ("CSR",):
             r[f"{k}_all"] = weighted_rmse(V[k].occupancy, P[n][k], V[k].n_segments)
         R[n] = r
@@ -171,7 +180,8 @@ def main():
 
     cols = ["mean3_warm", "F1_warm", "F3_warm", "F2_warm", "F1_early", "F1_late", "F3_late", "F2_warm_late",
             "F1_core", "F3_core", "F2_core", "F4_core", "F1_709", "F2_709", "F4_709", "F4_all", "F4_GQ", "CSR_all",
-            "CSQZ_pool", "CSQB_pool", "F1_peak_bias", "F3_peak_bias", "F2_peak_bias"]
+            "CSQZ_pool", "CSQB_pool", "F1_peak_bias", "F3_peak_bias", "F2_peak_bias",
+            "F1_peak_trips", "F3_peak_trips", "F2_peak_trips"]
     scores = pd.DataFrame(R).loc[cols, ["B3_h56", "H17b", *CONFIGS]].astype(float).round(4)
     its, info = {}, {}
     for k, m in FIT.items():
@@ -186,6 +196,9 @@ def main():
     total, peak = time.perf_counter() - t0, rss_mb()
     assert peak < 1024
 
+    if dry:
+        print(f"dry run ok: {len(scores)} score rows, {len(verdict)} verdicts, peak RSS {peak:.0f} MB")
+        return
     sections = [
         ("Scores (official WRMSE; peak_bias = pred - actual on warm peak trips)", scores),
         ("Paired trip bootstrap 99% CI, WRMSE(model) - WRMSE(H17b); check = below 0, cross = above", pd.DataFrame(BM)),
