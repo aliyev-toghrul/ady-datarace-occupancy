@@ -1,6 +1,10 @@
 """Final submission build + audit checks (AGENTS.md §9 items 3, 6, 7, 8). Calendar v2.
 
-Usage: uv run python scripts/make_submission.py [--out DIR]
+Usage: uv run python scripts/make_submission.py [--out DIR] [--q1]
+
+--q1 (TASK-017, APPROVE_CSV in REVIEW-016) builds ONLY submissions/ady_v6_Q1_poisson_gated.csv: the TASK-016 Q1
+model (count_ens LGBM Poisson on the mature daily trains, M3a elsewhere), fitted once; the D2 checks reuse the fitted
+model, and determinism is a second, independent fit. Without the flag the original build is unchanged.
 
 Fits each final candidate on the full training history (all dates < 2026-03-01) and predicts
 test.csv. Writes <out>/ady_<model>_calv2.csv (gitignored) and prints a JSON audit record:
@@ -99,10 +103,75 @@ def s709_audit(path: Path, test: pd.DataFrame, P: dict) -> dict:
     }
 
 
+Q1_NAME = "v6_Q1_poisson_gated"
+
+
+def q1_fit(train: pd.DataFrame):
+    from ady.count_ens import CountEnsemble
+    return CountEnsemble().fit(train, CUTOFF, families=("LGBM_poisson",))
+
+
+def q1_predict(model, train: pd.DataFrame, rows: pd.DataFrame) -> np.ndarray:
+    p = model.predict(train, rows.reset_index(drop=True), CUTOFF, names=("Q1_poisson_gated",))["Q1_poisson_gated"]
+    p = np.asarray(p, dtype=float)
+    assert len(p) == len(rows) and np.isfinite(p).all()
+    return np.clip(p, 0, None)
+
+
+def build_q1(out_dir: Path, train: pd.DataFrame, test: pd.DataFrame, rec: dict) -> bool:
+    """Q1 CSV + aggregate audit. Never prints rows."""
+    from ady.direct_horizon import m3a
+    model = q1_fit(train)
+    full = q1_predict(model, train, test)
+    rng = np.random.default_rng(0)
+    perm = rng.permutation(len(test))
+    back = np.empty_like(full)
+    back[perm] = q1_predict(model, train, test.iloc[perm])
+    sub_idx = np.sort(rng.choice(len(test), size=len(test) // 2, replace=False))
+    singles = [0, len(test) - 1, *rng.choice(len(test), size=18, replace=False).tolist()]
+    d2 = {"shuffled_order_equal": bool(np.array_equal(back, full)),
+          "random_half_subset_equal": bool(np.array_equal(q1_predict(model, train, test.iloc[sub_idx]), full[sub_idx])),
+          "single_rows_equal": bool(all(q1_predict(model, train, test.iloc[[i]])[0] == full[i] for i in singles)),
+          "independent_refit_equal": bool(np.array_equal(q1_predict(q1_fit(train), train, test), full))}
+    sub = pd.DataFrame({"id": test["id"].astype(str), "occupancy": full})
+    errors = validate_submission(sub, test["id"])
+    path = out_dir / f"ady_{Q1_NAME}.csv"
+    sub.to_csv(path, index=False)
+    ids = pd.read_csv(path, dtype={"id": str}, usecols=["id"])["id"]
+    sample = pd.read_csv(RAW / "sample_submission.csv", dtype={"id": str}, usecols=["id"])["id"]
+    gate = sorted(int(t) for t in model.gate)
+    anchor = m3a(train, test.reset_index(drop=True), CUTOFF)
+    on = test.train_n.isin(gate).to_numpy()
+    grp = np.select([test.train_n.isin((27, 28)), test.train_n.isin((709, 710))], ["27/28", "709/710"], "731-734")
+    by_train = pd.DataFrame({"t": test.train_n.to_numpy(), "p": full}).groupby("t").p.agg(
+        ["count", "mean", "std", "min", "max"]).round(4)
+    by_month = pd.DataFrame({"g": grp, "m": test.trip_date.dt.month.to_numpy(), "p": full}).groupby(
+        ["g", "m"]).p.mean().round(4)
+    checks = {"rows_8014": len(ids) == 8014, "same_order_as_test": bool(np.array_equal(ids.to_numpy(),
+                                                                                       test["id"].astype(str).to_numpy())),
+              "same_order_as_sample": bool(np.array_equal(ids.to_numpy(), sample.to_numpy())),
+              "finite": bool(np.isfinite(full).all()), "ge_0": bool(full.min() >= 0),
+              "gate_is_731_734": gate == [731, 732, 733, 734],
+              "non_gated_rows_equal_m3a": bool(np.array_equal(full[~on], np.clip(anchor[~on], 0, None))),
+              "format_errors_none": not errors,
+              "readback_format_errors_none": not validate_submission(pd.read_csv(path, dtype={"id": str}), test["id"]),
+              **d2}
+    rec["models"][Q1_NAME] = {
+        "file": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path),
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "best_iter": model.best_iter,
+        "checks": checks, "gated_rows": int(on.sum()), "n_above_1": int((full > 1).sum()),
+        "by_train": {str(k): v for k, v in by_train.to_dict("index").items()},
+        "mean_by_group_month": {f"{g} {m}": v for (g, m), v in by_month.items()},
+        "rms_diff_vs_m3a_gated": round(float(np.sqrt(np.mean((full - anchor)[on] ** 2))), 6)}
+    return all(checks.values())
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "submissions"))
-    out_dir = Path(ap.parse_args().out)
+    ap.add_argument("--q1", action="store_true")
+    args = ap.parse_args()
+    out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
 
@@ -119,6 +188,13 @@ def main() -> int:
     rec: dict = {"git": sha, "dirty_src_or_scripts": dirty, "calendar": CALENDAR_VERSION, "cutoff": CUTOFF,
                  "train_rows": len(train), "test_rows": len(test),
                  "rho_709_710": round(regime_ratio(train), 6), "models": {}}
+    if args.q1:
+        ok = build_q1(out_dir, train, test, rec)
+        rec["runtime_s"] = round(time.perf_counter() - t0, 1)
+        rec["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
+        print(json.dumps(rec, indent=2))
+        print("ALL CHECKS PASS" if ok else "CHECK FAILURE")
+        return 0 if ok else 1
     P = {}
     for name in CANDIDATES:
         P[name] = predict(name, train, test)
