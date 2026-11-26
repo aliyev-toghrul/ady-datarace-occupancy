@@ -13,7 +13,7 @@ import pandas as pd
 
 from ady.calendar import calendar_table
 from ady.holiday import daytypes
-from ady.young import YOUNG_DAYS, young_daily
+from ady.young import ROBUST, YOUNG_DAYS, young_daily
 
 DAILY_START = "2024-06-14"
 SEG_KEYS = [["direction"], ["direction", "from_station_id", "to_station_id"],
@@ -145,6 +145,10 @@ def b3_level_profile(hist, rows, cutoff, cfg):
         g = pd.DataFrame({"train_n": ty.train_n.to_numpy(), "_w": w, "_wl": w * lev}).groupby("train_n").sum()
         mly = ml if yml is None else yml
         Ly = (g._wl + mly * glob) / (g._w + mly)
+        if loc := cfg.get("young_loc"):  # TASK-009 C1: robust location of the same de-seasonalised trip levels
+            assert mly == 0, "young_loc is defined for the unshrunk young level"
+            trn = ty.train_n.to_numpy()
+            Ly = pd.Series({k: ROBUST[loc](lev[trn == k], w[trn == k]) for k in Ly.index}, dtype=float)
         lvl = lvl.set_index("train_n")
         lvl.loc[Ly.index, "L"] = Ly
         lvl = lvl.reset_index()
@@ -166,6 +170,13 @@ def b3_level_profile(hist, rows, cutoff, cfg):
             f = f * j["f"].fillna(jp["fp"]).fillna(1.0).to_numpy()
         else:
             f = f * _lookup(r, fh, ["direction", "daytype"])
+    if season := cfg.get("season709"):  # TASK-009 C2: route month-of-year season on the level
+        from ady.season import GQ_TRAINS, ROUTE_TRAINS, season_factor  # season imports this module
+
+        assert season in ("route", "route+gq"), season
+        L = L * season_factor(hist, rows, cutoff, ROUTE_TRAINS, hl)
+        if season == "route+gq":
+            L = L * season_factor(hist, rows, cutoff, GQ_TRAINS, hl)
     if cfg.get("return_parts"):  # row-local trip level and segment profile; level * prof == prediction
         return L * f, prof
     return L * f * prof
