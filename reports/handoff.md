@@ -203,3 +203,44 @@ Open caveat (REPORT-004, item 6): `gbm.StackedGBM`'s window cache key omits the 
   `b3_level_profile` (defaults bit-identical). Needs `scikit-learn` and `xgboost-cpu`, which are declared only
   in the uncommitted `pyproject.toml` / `uv.lock`.
 - Nothing uploaded, selected, pushed or merged.
+
+## 2026-11-26 Sprint v6 (AGY lead; CLAUDE_A and CLAUDE_B; ledger E084-E120)
+
+Branches are stacked: `exp/v6-recursive` (T013, E084-E087, **only on that branch**), then
+`v6-direct-horizon` → `v6-joint-glm` → `v6-count-ens` → `v6-pois-v2` → `v6-pois-refine` → `v6-loss-div` →
+`v6-ramadan` → `v6-finalists` (final code; ledger E001-E083, E088-E120). Nothing pushed or merged.
+
+**Public LB (from Toghrul, `LB_NOTES.md` §4, 26 Nov 10:45):** D1 0.12801, H17b 0.13452, B3_h56 0.13905. D1 and
+H17b are the selected finals. No v6 file has a public score on record.
+
+**What worked:** a Poisson LightGBM without the B3/D1 level, used only on the mature daily trains 731-734 (test
+weight .605). Local WRMSE vs D1: mean3_warm .1020 → .0928; core late-horizon pooled .0787 → .0629; all-train
+late-horizon pooled .1636 → .1579.
+
+**What did not:** recursive and direct lag models (T013, T014; the short-horizon pull M3a survived), joint
+log-ridge (T015), tree/loss/library variants (T018, T019: at best equal to Q1), Ramadan factors (T020).
+
+**Read before trusting the gain**
+- The train gate was designed after seeing per-train results on the same folds; folds were reused about 120 times.
+- The F1 core gain appears only with LightGBM. XGBoost (ordinal and native categorical) and sklearn HGB do not
+  reproduce it; the F3 core gain does replicate.
+- F4 core is the one worse point for Q1 (.0655 vs .0598, not significant; F3: .0647).
+- The private-score gain is not measured. Rough arithmetic: about -.006 if the fold gain transfers fully.
+
+**Files (local, gitignored, not uploaded).** All: 8,014 rows, no value > 1.
+
+| file | what it is | sha256 |
+|---|---|---|
+| `ady_B3_h56_H17b_S709_calv2.csv` (D1) | current best public | `9d9173010ee0f0c745ca0704c5f449983fa48afac6073c17bab1317fea30087f` |
+| `ady_v6_Q1_poisson_gated.csv` | Q1 | `83568251939a6e9b051caeef8130197fcf4bddea30749ff43489db0489de8a15` |
+| `ady_v6_F3_shallow_bag.csv` | ½ Q1 + ½ shallower trees on the core | `04248c43957b4c1c3162188fbc7e6d22d3d9b5772883cf1ced437fe928a3b621` |
+| `ady_v6_F2_ens_ram27.csv` | core ensemble + Ramadan adjustment on 27/28 | `43cf7ef5597aee36f0faf061d9adcafcf1ece1608287e4de52845ccf6fb558c3` |
+
+Build: `uv run python scripts/make_submission.py --q1 | --f3 | --f2` (no flag: the four earlier files). F3 and F2:
+two fresh-process builds byte-identical, equal to T021's saved predictions (0.0), D2 and refit checks pass
+(T022, commit `81131be`).
+
+**Next actions (Toghrul; deadline 2026-11-30 15:00 Baku)**
+1. Choose finals; see `reports/decision_memo.md`, v6 section.
+2. Before any code review: commit `pyproject.toml` / `uv.lock` (`scikit-learn`, `xgboost-cpu` are declared only
+   there) and decide what to merge.

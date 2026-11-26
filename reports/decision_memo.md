@@ -94,3 +94,27 @@ Read-only synthesis. The repo is at `b40862a` on `master`. The only uncommitted 
   largely on March 2025, and the May-June 2026 increase has no clean fold evidence.
 - **CDO recommendation (Toghrul decides):** finals = H17b (public 0.13452) + D1, replacing B3_h56 as the second
   selection. D1 has no public score.
+
+## 2026-11-26: Sprint v6 finalists (Q1, F3, F2)
+
+| local WRMSE | D1 | Q1 | **F3** | F2 |
+|---|--:|--:|--:|--:|
+| mean3_warm | .1020 | .0928 | .0928 | .0927 |
+| F1_early | .1181 | .1172 | .1171 | .1171 |
+| late-horizon pooled, Ramadan rows removed | .1533 | .1473 | .1471 | .1473 |
+| core late-horizon pooled | .0787 | .0629 | .0625 | .0629 |
+| F4_all | .1370 | .1366 | .1364 | .1282 |
+| F4 27/28 | .2131 | .2113 | .2113 | .1948 |
+
+- **Q1 and F3 are the same model within noise** (test private RMS difference .005). F3 has no interval worse than
+  Q1; either is fine. Do not choose between them by public score.
+- **F2 adds a bet on 27/28** (30% of metric weight). Mar 1-19 mean .180 → .099 rests on one stretch (Feb 18-28
+  2026) that also suggested the idea. Every later 27/28 mean rises by about .02 (Apr .173 → .193, Jun .185 → .205),
+  private rows included, and **no fold tests that part**. A public score mixes both effects and cannot validate it.
+- **Recommended finals: F3 + D1** (replacing H17b). F3 carries the local gain on 731-734; D1 has the best public
+  score and does not depend on the new model.
+- **What that pair does not hedge:** both use the same 709/710 season factor and nearly the same 27/28 values
+  (they differ only by the short-horizon pull, which touches no private row). D1 vs F3 hedges the core model only.
+  To also hedge the season factor on 709/710, take F3 + H17b instead and give up D1's better public record.
+- F2 only as an explicit decision to take the 27/28 bet.
+- Selection is Toghrul's. Nothing was uploaded or selected by an agent.
