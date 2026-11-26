@@ -13,3 +13,9 @@ Declared dependencies (all permit commercial use): numpy (BSD), pandas (BSD), sc
 lightgbm 4.7.0 (MIT), scikit-learn 1.9.1 (BSD-3-Clause), numpy 2.5.4 (BSD-3-Clause and bundled permissive licences), pandas 3.1.1 (BSD-3-Clause). xgboost-cpu 3.4.1 (Apache-2.0) is installed but was not used. T004/T005 are REJECT; the champion is unchanged (see handoff).
 
 Open reproducibility gap: `src/ady/profile_v2.py` imports scikit-learn, but the `pyproject.toml` / `uv.lock` change that adds it (with xgboost-cpu) was already uncommitted before this sprint and is still uncommitted. A clean checkout of `exp/v4-gbdt` does not declare scikit-learn. Commit those two files before merging.
+
+## 2026-11-26 Sprint v5: libraries used
+
+lightgbm 4.7.0 (MIT), xgboost-cpu 3.4.1 (Apache-2.0), scikit-learn 1.9.1 (BSD-3-Clause), numpy 2.5.4 (BSD-3-Clause and bundled permissive licences), pandas 3.1.1 (BSD-3-Clause). New candidate D1 (`B3_h56+H17b+S709`) is a B3 variant and uses no learned model; its file is built by `scripts/make_submission.py`. The incumbent finals recommendation and D1 are described in `decision_memo.md`; nothing was uploaded or selected.
+
+The `pyproject.toml` / `uv.lock` change that declares scikit-learn and xgboost-cpu is Toghrul's uncommitted change and is still uncommitted. `src/ady/{profile_v2,ml_v5,profile_v5,combine_v5}.py` need those packages, so a clean checkout of `exp/v5-sprint` does not declare them. Commit those two files before merging.

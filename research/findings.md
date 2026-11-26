@@ -172,3 +172,31 @@ Builder correction to F-47: the "help on F1/F3, hurt on F2" signature holds for 
 **F-48 (Phase 0 facts; B3_h56+H17b, calendar v2).**
 - (a) The saturation premise is false: rows with pred > 0.90 are 2.7% of F1 rows and 1.1% of its SE, 0% in F3/F4, 0.1% in F2. Peaks are under-predicted: rows with y > 0.85 have bias -0.037 (F1), -0.042 (F3), -0.089 (F2), -0.143 (F4) and carry 6% / 10% / 16% / 49% of SE.
 - (b) In-fold ORACLE bias removal by train x month x weekend plus segment (cheating bounds, not models) gives F1 .0819, F3 .0565, F2 .1020, F4 .1268 against base .1226 / .0908 / .1926 / .1389. CDO reading: an honest 0.060 public score isn't reachable with the B3 family on our analogs.
+
+## 2026-11-26 Sprint v5
+
+Branch `exp/v5-sprint`; calendar v2; details in `reports/v5_t007.md` to `reports/v5_t011.md`. F-49 to F-54 are verbatim from the CDO evaluations.
+
+**F-49.** Recency weighting (hl 90) + matched population + no floor doesn't rescue level-residual learners: A1/A2/A4 mean3_warm .1047/.1044/.1137 vs .1033. Early stopping doesn't transfer across cutoffs (F2 asks for 800–2200 trees, test asks for 1). On test, A1/A2 reduce to a single-tree intercept, i.e. the recency-weighted mean training residual (−.012). **The level residual over B3 has no transferable structure beyond a drifting intercept.** (E070–E074)
+
+Builder note on F-49: A1/A2 reduce to one tree per seed on test; on other folds early stopping picked up to a few thousand trees (E070-E074).
+
+**F-50 (Builder observation, design-relevant).** B3+H17b over-predicts recent training windows by 1.2–4 pts on average, but under-predicts peak trips (F2: 13 warm peak trips, bias −.37). An intercept fix and a peak fix pull in opposite directions.
+
+**F-51.** With the level held exactly at B3+H17b, a recency-weighted learned segment shape is worth ≤ .0003 in mean3_warm, and only F2 is significant (B1). P5a's F1/F3 core gains (F-46) were mostly the leaked level shift. **The core segment profile is not a usable lever beyond B3's shrunk profile.** (E075–E077)
+
+Builder note on F-51: "P5a's gains were mostly the leaked level shift" is consistent with B1 but not isolated: B1 also changed the recency weights and the early-stopping window, and P5a with normalisation only was not run.
+
+**F-52.** A robust location (weighted median/Huber) for young daily trains helps simulated-route cold starts (CS-QZ) but hurts the real launch (CSR) and does nothing on F4. No net evidence. (E078, E079)
+
+**F-53.** The Qəbələ route has a recurring month-of-year season (winter high, March trough, summer high; Feb→Mar fell in 2024 and 2025). A hist-only, regime-excluded season factor on 709/710 cuts F1_early .1381 → .1181 and mean3_warm .1033 → .1020. Its private-horizon effect is untestable (the 2025 Apr–Nov regime confound). (E080, E081)
+
+**F-54.** 733's error is a seasonal level drift (≈ ±.025) plus day noise. There's no stable dow structure. Removing the drift entirely would gain ≈ .003 on 733 alone (≈ 15% of core weight), and a core season index is already in the graveyard (B4_t45_season). Not worth a task.
+
+Builder note on F-54: CDO diagnostic from EVAL-009; the Builder did not re-run it.
+
+**F-55.** D1 = H17b + Qəbələ season (S709) is SLOT2 under the V5 Tier-2 bar: mean3_warm .1020, F1_early .1181 (99% CI < 0). CSV sha 9d917301…. The private-window effect (709/710 up in May–Jun) rests on the 2024 analog only.
+
+Note under F-55 (EVAL-011): 46 D1 test predictions exceed 1, all on 731–734 and identical in H17b; train core labels never exceed 1. No cap applied (it would be a post-hoc rule).
+
+Builder note on F-55: D1 failed the stricter TASK-009 rule (F2_709 CI spans 0), F1 709/710 April–June 2025 is significantly worse (.2076 → .2598) and F1_late is worse in point (.1117 → .1262).
