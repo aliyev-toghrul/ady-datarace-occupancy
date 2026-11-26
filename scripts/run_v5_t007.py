@@ -6,6 +6,7 @@ Usage: uv run python scripts/run_v5_t007.py
 from __future__ import annotations
 
 import datetime as dt
+import faulthandler
 import json
 import resource
 import subprocess
@@ -41,12 +42,18 @@ def rss_mb():
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
 
 
+def tick(msg, t0=time.perf_counter()):
+    """Progress to stderr (stage names and timings only, never scores)."""
+    print(f"[{time.perf_counter() - t0:6.1f}s rss {rss_mb():.0f} MB] {msg}", file=sys.stderr, flush=True)
+
+
 def run_all(df, test):
     """Fit once per (fold, family) and predict all five configs. Returns preds, fit info, seconds per family."""
     cache, preds, fits, wall = {}, {n: {} for n in CONFIGS}, {}, dict.fromkeys(FAMILIES, 0.0)
     scen = [(f.name, *split(df, f), f) for f in p2.ALL_FOLDS] + [("test", df, test, None)]
     for key, hist, rows, f in scen:
         cut = TEST_CUT if f is None else f.cutoff
+        tick(f"scenario {key}")
         built = features(hist, rows, cut)
         if not built[1].any():
             for n in CONFIGS:
@@ -59,6 +66,7 @@ def run_all(df, test):
             m = fit_all(df, cut, cache, only=(fam,))
             models[fam], models["info"] = m[fam], m["info"]
             wall[fam] += time.perf_counter() - t0
+            tick(f"fit {key} {fam}")
             assert wall[fam] < 720 and rss_mb() < 1024, ("abort rule", fam, wall[fam], rss_mb())
         for n in CONFIGS:
             p = predict(models, n, hist, rows, cut, built=built)
@@ -75,6 +83,7 @@ def peak_bias(v, p, warm):
 
 
 def main():
+    faulthandler.dump_traceback_later(150, repeat=True)
     df, test = load("train"), load("test").reset_index(drop=True)
     git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     sha, dirty = git("rev-parse", "--short", "HEAD"), bool(git("status", "--porcelain", "src", "scripts", "tests"))
@@ -93,7 +102,9 @@ def main():
     P = {"B3_h56": base_cfg({"half_life": 56}), "H17b": base_cfg(H17B)}
     new, FIT, WALL = run_all(df, test)  # all configs finish before anything is scored
     P |= new
+    tick("refit")
     again = run_all(df, test)[0]
+    tick("scoring")
     diff = {n: float(max(np.max(np.abs(again[n][k] - P[n][k])) for k in V)) for n in CONFIGS}
     for n in CONFIGS:
         for k in V:
@@ -129,6 +140,7 @@ def main():
             (V[f].trip_date - pd.Timestamp(next(x.cutoff for x in FOLDS if x.name == f))).dt.days < EARLY_DAYS).to_numpy()
         return boot(V[f][m], P[n][f][m], P["H17b"][f][m], ALPHA, NB)
 
+    tick("bootstrap")
     keys = [f"{f}_warm" for f in WARM] + ["F1_early", "F4_all", "CSQB_pool"]
     BM = {n: {k: ci(n, k) for k in keys} for n in CONFIGS}
 
