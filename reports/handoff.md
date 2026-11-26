@@ -193,3 +193,13 @@ Working tree note (2026-11-16): `AGENTS.md` (modified), `AGENTS.md.backup` and `
 - Champion unchanged: B3_h56 + H17b, with B3_h56 as the hedge. No new CSV was built.
 
 Open caveat (REPORT-004, item 6): `gbm.StackedGBM`'s window cache key omits the window end date, so a cache shared across folds (as in `scripts/run_phase2.py`) can give later folds windows truncated by an earlier cutoff. Not leakage. Old G_* ledger rows may be affected; not re-measured, `gbm.py` not edited.
+
+## 2026-11-26 Sprint v5 (Builder Claude Code + CDO, branch `exp/v5-sprint`)
+- Rejected by pre-registered rules: recency-weighted level ML (T007, A1-A5), normalised core profile (T008,
+  B1-B3), robust 27/28 level and the season factor under its task rule (T009).
+- **Candidate:** D1 = H17b + `season709="route"` (T010, Tier 2 / SLOT2). File and hashes: `reports/v5_t011.md`.
+  Evidence for and against: `reports/v5_t010.md` section 4 and the decision memo.
+- New code: `src/ady/{ml_v5,profile_v5,season,combine_v5}.py`; opt-in flags `young_loc`, `season709` on
+  `b3_level_profile` (defaults bit-identical). Needs `scikit-learn` and `xgboost-cpu`, which are declared only
+  in the uncommitted `pyproject.toml` / `uv.lock`.
+- Nothing uploaded, selected, pushed or merged.

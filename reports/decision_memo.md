@@ -84,3 +84,13 @@ Read-only synthesis. The repo is at `b40862a` on `master`. The only uncommitted 
   - B3's file is unchanged (`3190e8c4…`).
 - **Recommended finals: B3_h56 + B3_h56+H17b** (H11b discarded after the public LB). It is a different bet from slot 1 on B3's most exposed assumption, the 27/28 weekday level.
 - **Toghrul uploads and selects.** Nothing has been uploaded. Details: `reports/phase3_h17.md`, F-43, E064–E065.
+
+## 2026-11-26: D1 (H17b + Qəbələ season) built as a second-slot option (Sprint v5, EVAL-010)
+- **File:** `submissions/ady_B3_h56_H17b_S709_calv2.csv`, sha256 `9d917301…`. Audit: `reports/v5_t011.md`. Not uploaded.
+- **Difference from H17b:** 709/710 only (450 rows). Mean prediction public .534 → .432, private .500 → .532.
+- **For:** mean3_warm .1033 → .1020; F1_early .1381 → .1181 (99% CI below 0); no warm or core CI above 0.
+- **Against:** misses Tier 1; failed its own task rule (F2_709 CI spans 0); F1 709/710 April-June 2025
+  significantly worse (.2076 → .2598, reduced-trainset months); F1_late .1117 → .1262 (point). The gain rests
+  largely on March 2025, and the May-June 2026 increase has no clean fold evidence.
+- **CDO recommendation (Toghrul decides):** finals = H17b (public 0.13452) + D1, replacing B3_h56 as the second
+  selection. D1 has no public score.

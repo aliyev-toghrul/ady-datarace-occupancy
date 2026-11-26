@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 from ady.baselines import b3_level_profile  # noqa: E402
 from ady.calendar import CALENDAR_VERSION, calendar_table  # noqa: E402
-from ady.data import load  # noqa: E402
+from ady.data import RAW, load  # noqa: E402
 from ady.regime import REGIME_TRAINS, regime_ratio  # noqa: E402
 from ady.route_prior import b5_route_prior  # noqa: E402
 from ady.submission import validate_submission  # noqa: E402
@@ -36,10 +36,13 @@ CUTOFF = "2026-03-01"
 H = {"half_life": 56}
 H11B = H | {"prior": "global", "m_level": 10, "regime": True, "regime_glob": "raw"}
 H17B = H | {"young_ml": 0, "young_mf": 1}  # slot-2 candidate (EVAL-001): own level + dow contrast for 27/28
+S709 = H17B | {"season709": "route"}  # TASK-010 D1: H17b + Qəbələ month-of-year season on 709/710
+S709_NAME = "B3_h56+H17b+S709"
 CANDIDATES = {
     "B3_h56": lambda hist, rows: b3_level_profile(hist, rows, CUTOFF, H),
     "B3_h56+H11b": lambda hist, rows: b5_route_prior(hist, rows, CUTOFF, H11B),
     "B3_h56+H17b": lambda hist, rows: b3_level_profile(hist, rows, CUTOFF, H17B),
+    S709_NAME: lambda hist, rows: b3_level_profile(hist, rows, CUTOFF, S709),
 }
 
 
@@ -65,6 +68,35 @@ def d2_checks(name: str, hist: pd.DataFrame, test: pd.DataFrame, full: np.ndarra
     out["single_rows_equal"] = bool(all(predict(name, hist, test.iloc[[i]])[0] == full[i] for i in singles))
     out["deterministic_rerun_equal"] = bool(np.array_equal(predict(name, hist, test), full))
     return out
+
+
+def s709_audit(path: Path, test: pd.DataFrame, P: dict) -> dict:
+    """TASK-011 audit of the D1 file. Aggregates only."""
+    ids = pd.read_csv(path, dtype={"id": str}, usecols=["id"])["id"]
+    sample = pd.read_csv(RAW / "sample_submission.csv", dtype={"id": str}, usecols=["id"])["id"]
+    new, h17, b3 = P[S709_NAME], P["B3_h56+H17b"], P["B3_h56"]
+    q = test.train_n.isin(REGIME_TRAINS).to_numpy()
+    grp = np.select([test.train_n.isin((27, 28)), q], ["27/28", "709/710"], "731-734")
+    win = np.where(test.trip_date < "2026-04-16", "public", "private")
+    means = pd.DataFrame({"g": grp + " " + win} | P).groupby("g").mean().round(6)
+    return {
+        "rows": len(ids),
+        "checks": {
+            "rows_8014": len(ids) == 8014,
+            "ids_equal_test_set": set(ids) == set(test["id"].astype(str)),
+            "ids_equal_sample_set": set(ids) == set(sample),
+            "same_order_as_sample": bool(np.array_equal(ids.to_numpy(), sample.to_numpy())),
+            "finite": bool(np.isfinite(new).all()),
+            "min_ge_0_max_le_1.2": bool(new.min() >= 0 and new.max() <= 1.2),
+            "non_709_710_bit_identical_to_h17b": bool(np.array_equal(new[~q], h17[~q])),
+            "all_709_710_rows_differ": bool((new[q] != h17[q]).all()),
+        },
+        "rows_differing_from_h17b": int((new != h17).sum()),
+        "max": round(float(new.max()), 6),
+        "mean_by_group_window": means.to_dict(),
+        "pearson_vs_h17b": round(float(np.corrcoef(new, h17)[0, 1]), 6),
+        "pearson_vs_b3_h56": round(float(np.corrcoef(new, b3)[0, 1]), 6),
+    }
 
 
 def main() -> int:
@@ -114,12 +146,14 @@ def main() -> int:
     wkend = (test.trip_date.dt.day_of_week >= 5).to_numpy()
     rec["27_28_mean_pred"] = {n: {"weekday": round(float(P[n][gq & ~wkend].mean()), 6),
                                   "weekend": round(float(P[n][gq & wkend].mean()), 6)} for n in P}
+    rec["s709_audit"] = s709_audit(out_dir / f"ady_{S709_NAME.replace('+', '_')}_calv2.csv", test, P)
     rec["runtime_s"] = round(time.perf_counter() - t0, 1)
     rec["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
     print(json.dumps(rec, indent=2))
     ok = (all(not m["format_errors"] and not m["readback_format_errors"] and all(v for k, v in m["d2"].items()
               if k != "single_rows_checked") for m in rec["models"].values())
-          and rec["h11b_non_709_710_bit_identical_to_b3"] and rec["h17b_non_27_28_bit_identical_to_b3"])
+          and rec["h11b_non_709_710_bit_identical_to_b3"] and rec["h17b_non_27_28_bit_identical_to_b3"]
+          and all(rec["s709_audit"]["checks"].values()))
     print("ALL CHECKS PASS" if ok else "CHECK FAILURE")
     return 0 if ok else 1
 
