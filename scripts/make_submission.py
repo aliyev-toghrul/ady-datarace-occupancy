@@ -1,6 +1,10 @@
 """Final submission build + audit checks (AGENTS.md §9 items 3, 6, 7, 8). Calendar v2.
 
-Usage: uv run python scripts/make_submission.py [--out DIR] [--q1]
+Usage: uv run python scripts/make_submission.py [--out DIR] [--q1 | --f3 | --f2]
+
+--f3 / --f2 (TASK-022, APPROVE_CSV in REVIEW-021) build ONLY ady_v6_F3_shallow_bag.csv / ady_v6_F2_ens_ram27.csv
+(ady.finalists_v6), with the same kind of checks as --q1 and a cross-check against the TASK-021 saved predictions
+(logs/v6_t021_preds.npz, local and untracked; skipped and reported when absent).
 
 --q1 (TASK-017, APPROVE_CSV in REVIEW-016) builds ONLY submissions/ady_v6_Q1_poisson_gated.csv: the TASK-016 Q1
 model (count_ens LGBM Poisson on the mature daily trains, M3a elsewhere), fitted once; the D2 checks reuse the fitted
@@ -166,10 +170,90 @@ def build_q1(out_dir: Path, train: pd.DataFrame, test: pd.DataFrame, rec: dict) 
     return all(checks.values())
 
 
+FINALISTS = {"f3": ("v6_F3_shallow_bag", "F3_q1_shallow_bag"), "f2": ("v6_F2_ens_ram27", "F2_ens_ram27")}
+T021_PREDS = ROOT / "logs" / "v6_t021_preds.npz"
+
+
+def finalist_predict(model, config: str, train: pd.DataFrame, rows: pd.DataFrame) -> np.ndarray:
+    p = np.asarray(model.predict(train, rows.reset_index(drop=True), CUTOFF)[config], dtype=float)
+    assert len(p) == len(rows) and np.isfinite(p).all() and (p >= 0).all()
+    return p
+
+
+def build_finalist(key: str, out_dir: Path, train: pd.DataFrame, test: pd.DataFrame, rec: dict) -> bool:
+    """F3 or F2 CSV + aggregate audit. Never prints rows."""
+    from ady import finalists_v6 as F
+    from ady import ramadan as R
+    from ady.direct_horizon import m3a
+    name, config = FINALISTS[key]
+    model = F.fit(train, CUTOFF)
+    full = finalist_predict(model, config, train, test)
+    rng = np.random.default_rng(0)
+    perm = rng.permutation(len(test))
+    back = np.empty_like(full)
+    back[perm] = finalist_predict(model, config, train, test.iloc[perm])
+    sub_idx = np.sort(rng.choice(len(test), size=len(test) // 2, replace=False))
+    ys = np.flatnonzero(test.train_n.isin((27, 28)).to_numpy())
+    singles = [0, len(test) - 1, int(ys[0]), int(ys[-1]), *rng.choice(len(test), size=18, replace=False).tolist()]
+    d2 = {"shuffled_order_equal": bool(np.array_equal(back, full)),
+          "random_half_subset_equal": bool(np.array_equal(
+              finalist_predict(model, config, train, test.iloc[sub_idx]), full[sub_idx])),
+          "single_rows_equal": bool(all(
+              finalist_predict(model, config, train, test.iloc[[i]])[0] == full[i] for i in singles)),
+          "independent_refit_equal": bool(np.array_equal(
+              finalist_predict(F.fit(train, CUTOFF), config, train, test), full))}
+    sub = pd.DataFrame({"id": test["id"].astype(str), "occupancy": full})
+    errors = validate_submission(sub, test["id"])
+    path = out_dir / f"ady_{name}.csv"
+    sub.to_csv(path, index=False)
+    back_df = pd.read_csv(path, dtype={"id": str})
+    sample = pd.read_csv(RAW / "sample_submission.csv", dtype={"id": str}, usecols=["id"])["id"]
+    gate = sorted(int(t) for t in model.gate)
+    rows = test.reset_index(drop=True)
+    anchor = m3a(train, rows, CUTOFF)
+    core = test.train_n.isin(gate).to_numpy()
+    young = test.train_n.isin((27, 28)).to_numpy()
+    anchored = ~core & ~young if key == "f2" else ~core
+    checks = {"rows_8014": len(back_df) == 8014,
+              "same_order_as_test": bool(np.array_equal(back_df["id"].to_numpy(), test["id"].astype(str).to_numpy())),
+              "same_order_as_sample": bool(np.array_equal(back_df["id"].to_numpy(), sample.to_numpy())),
+              "finite": bool(np.isfinite(full).all()), "ge_0": bool(full.min() >= 0),
+              "gate_is_731_734": gate == [731, 732, 733, 734],
+              "rows_outside_models_equal_m3a": bool(np.array_equal(full[anchored], anchor[anchored])),
+              "format_errors_none": not errors,
+              "readback_format_errors_none": not validate_submission(back_df, test["id"]),
+              "readback_values_exact": bool(np.array_equal(back_df.occupancy.to_numpy(), full)), **d2}
+    if key == "f2":
+        checks["27_28_equal_ramadan_adjusted"] = bool(np.array_equal(
+            full[young], R.adjusted(train, rows[young], CUTOFF, model.factors)))
+    cross = None
+    if T021_PREDS.exists():
+        cross = float(np.max(np.abs(back_df.occupancy.to_numpy() - np.load(T021_PREDS)[f"{config}|test"])))
+        checks["csv_equals_t021_saved_predictions"] = cross == 0.0
+    grp = np.select([young, test.train_n.isin((709, 710))], ["27/28", "709/710"], "731-734")
+    d = test.trip_date
+    period = np.select([d <= "2026-03-19", d <= "2026-03-31", d.dt.month == 4, d.dt.month == 5],
+                       ["1 Mar 1-19", "2 Mar 20-31", "3 Apr", "4 May"], "5 Jun")
+    by_train = pd.DataFrame({"t": test.train_n.to_numpy(), "p": full}).groupby("t").p.agg(
+        ["count", "mean", "std", "min", "max"]).round(4)
+    by_period = pd.DataFrame({"g": grp, "m": period, "p": full}).groupby(["g", "m"]).p.mean().round(4)
+    rec["models"][name] = {
+        "file": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path),
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "best_iter": model.best_iter,
+        "checks": checks, "max_abs_diff_vs_t021": cross, "n_above_1": int((full > 1).sum()),
+        "rows_differing_from_m3a": int((full != anchor).sum()),
+        "by_train": {str(k): v for k, v in by_train.to_dict("index").items()},
+        "mean_by_group_period": {f"{g} {m}": v for (g, m), v in by_period.items()}}
+    return all(checks.values())
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "submissions"))
-    ap.add_argument("--q1", action="store_true")
+    which = ap.add_mutually_exclusive_group()
+    which.add_argument("--q1", action="store_true")
+    which.add_argument("--f3", action="store_true")
+    which.add_argument("--f2", action="store_true")
     args = ap.parse_args()
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -188,8 +272,9 @@ def main() -> int:
     rec: dict = {"git": sha, "dirty_src_or_scripts": dirty, "calendar": CALENDAR_VERSION, "cutoff": CUTOFF,
                  "train_rows": len(train), "test_rows": len(test),
                  "rho_709_710": round(regime_ratio(train), 6), "models": {}}
-    if args.q1:
-        ok = build_q1(out_dir, train, test, rec)
+    if args.q1 or args.f3 or args.f2:
+        ok = (build_q1(out_dir, train, test, rec) if args.q1
+              else build_finalist("f3" if args.f3 else "f2", out_dir, train, test, rec))
         rec["runtime_s"] = round(time.perf_counter() - t0, 1)
         rec["peak_rss_mb"] = round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
         print(json.dumps(rec, indent=2))
