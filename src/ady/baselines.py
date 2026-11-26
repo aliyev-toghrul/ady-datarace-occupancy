@@ -104,7 +104,12 @@ def b3_level_profile(hist, rows, cutoff, cfg):
     scheme, pool = cfg.get("hol_scheme", "base"), cfg.get("hol_pool", False)
     if scheme != "base":  # H15a: finer holiday labels from the calendar only
         t["daytype"] = daytypes(scheme).reindex(t.trip_date).to_numpy()
-    fd = _factor(t, ["train_n", "dow"], "r", mf)
+    if fd_hl := cfg.get("fd_half_life"):  # TASK-014 M3b: recency-decayed train x dow factor
+        w = _decay(t.trip_date, cutoff, fd_hl)
+        g = t.assign(_w=w, _wr=w * t.r).groupby(["train_n", "dow"])[["_wr", "_w"]].sum().reset_index()
+        fd = g.assign(f=(g._wr + mf) / (g._w + mf))[["train_n", "dow", "f"]]
+    else:
+        fd = _factor(t, ["train_n", "dow"], "r", mf)
     t = t.merge(fd, on=["train_n", "dow"], how="left")
     t["r2"] = t.r / t.f
     if cfg.get("holiday", True):
